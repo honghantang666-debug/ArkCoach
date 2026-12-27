@@ -69,7 +69,10 @@ with tempfile.TemporaryDirectory() as tmp:
     base=cards.base_scores()
     assert len(base)==47
     opening=cards.review(root,[])['scores']['首抓'][0]
+    mirror=next(r for r in cards.catalog() if r[0]=='镜匠')
+    assert mirror[3]=='即战力' and mirror[4] is None and not mirror[7]
     curve=opening['镜匠']['byTurn']
+    assert base['镜匠']==curve[0] and mirror[9]==curve
     assert len(curve)==15 and curve[0]==96 and curve[-1]==60
     assert all(a>b for a,b in zip(curve,curve[1:]))
     name=min(base,key=base.get)

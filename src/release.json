@@ -1,15 +1,15 @@
 {
   "format": 1,
-  "version": "3.7.0",
+  "version": "3.7.1",
   "repo": "honghantang666-debug/ArkCoach",
   "files": {
     "cards.html": {
-      "bytes": 43969,
-      "sha256": "92ef14d3a7ff05a19b29bac90a3924a8878e558ea389be26fe6734067d0c6ecf"
+      "bytes": 44161,
+      "sha256": "b978c6c26b1a8807ac80bcc9751c44b5436034125489c88a31e3cf2855601661"
     },
     "cards.py": {
-      "bytes": 6259,
-      "sha256": "c7bd6219df70d1b49cccc531a7b6442da63af1c4b074d89ce245320554d1f0a9"
+      "bytes": 6374,
+      "sha256": "2865d68dd31991a3cc31f183dd4201e7cbbd71ae15efa4c3a42193eb0422fb6a"
     },
     "core.py": {
       "bytes": 12689,
@@ -20,8 +20,8 @@
       "sha256": "6da267881271822954c94d6f26946f519e871dcbfd2cd74dfadf2e1a325a41b3"
     },
     "index.html": {
-      "bytes": 27625,
-      "sha256": "4f7113dbca1b6668a2b23a5e87e887cb54f5ed35bad6c23f589e9a368c3453a7"
+      "bytes": 27629,
+      "sha256": "a892f43b83e89c5f61308ce6e0d134d32238d036b1a8274530d7b5d29f453837"
     },
     "main.py": {
       "bytes": 19801,
@@ -32,8 +32,8 @@
       "sha256": "11aea07c114417e0f8c5b2239018f04bc0c6c194a448c457820c9f1b6518ebb0"
     },
     "selfcheck.py": {
-      "bytes": 4135,
-      "sha256": "4d8a64fef8760d98c1a71aef68d3a3934fa8a180cfb9472171d0752ebaa10060"
+      "bytes": 4328,
+      "sha256": "a8867f7cbc9a2c197d83f240f165c974a51e75ae7cc099c93c77d98cb1f248d0"
     },
     "strategy.html": {
       "bytes": 14368,

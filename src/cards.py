@@ -43,7 +43,9 @@ def catalog():
     return cards
 
 def base_scores():
-    return {row[0]:sum(map(int,row[4].split())) for row in catalog()}
+    # Immediate combat value comes directly from the turn curve.
+    return {row[0]:row[9][0] if row[3]=='即战力' else sum(map(int,row[4].split()))
+            for row in catalog()}
 
 def estimate(base,rows):
     # Each bucket holds [buy n, buy wins, pass n, pass wins].
