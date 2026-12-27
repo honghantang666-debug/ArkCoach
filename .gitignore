@@ -8,3 +8,8 @@
 !src/*.html
 !src/start.c
 !src/release.json
+
+!.github/
+!.github/workflows/
+!.github/workflows/publish.yml
+!RELEASE.md

@@ -1,0 +1,97 @@
+name: Publish ArkCoach
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [RELEASE.md]
+permissions: {}
+concurrency: arkcoach-release
+jobs:
+  verify:
+    if: github.repository == 'honghantang666-debug/ArkCoach' && github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - name: Retrieve the exact source snapshot
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import io, os, pathlib, urllib.request, zipfile
+          url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY']
+          def get(path):
+              req = urllib.request.Request(url + path, headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'], 'Accept':'application/vnd.github.raw+json'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  assert r.url.startswith('https://api.github.com/')
+                  return r.read()
+          import json
+          ver = os.environ['GITHUB_SHA']
+          repo = json.loads(get(''))
+          assert repo['private'] and repo['id']==1513146752
+          def fetch(name):
+              return get('/contents/'+name+'?ref='+ver)
+          src=pathlib.Path('src')
+          src.mkdir(exist_ok=True)
+          raw=fetch('src/release.json')
+          (src/'release.json').write_bytes(raw)
+          manifest=json.loads(raw)
+          expected=set('cards.html cards.py core.py desktop.py index.html main.py review.html selfcheck.py strategy.html tactics.py updates.py video_batch.py'.split())
+          assert set(manifest['files'])==expected
+          for name in sorted(expected):
+              b=fetch('src/'+name)
+              import hashlib
+              assert manifest['files'][name]==dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+              (src/name).write_bytes(b)
+              if name.endswith('.py'): compile(b,name,'exec')
+      - name: Validate local version and Windows credential protection
+        id: check
+        shell: python
+        run: |
+          from pathlib import Path
+          import os, sys, secrets
+          sys.path.insert(0,'src')
+          import updates
+          test=secrets.token_bytes(40)
+          encrypted=updates.protect(test,True)
+          assert encrypted!=test and updates.protect(encrypted,False)==test
+          v=updates.check_dir(Path('src'))['version']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('tag=v'+v,file=f)
+          print('Windows DPAPI round-trip and all application checksums passed.')
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Publish and verify private release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v3\.[0-9]{1,4}\.[0-9]{1,4}$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo" --jq '.private')" = true
+          test "$(gh api "$repo/commits/main" --jq '.sha')" = "$GITHUB_SHA"
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/RELEASE.md?ref=$GITHUB_SHA" >notes.md
+          test "$(head -n1 notes.md)" = "# $TAG"
+          tail -n +2 notes.md >body.md
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh api "$repo/commits/$TAG" --jq '.sha')" = "$GITHUB_SHA"
+          else
+            if gh api "$repo/git/ref/tags/$TAG" >/dev/null 2>&1; then echo "Tag already exists"; exit 1; fi
+            if old=$(gh api "$repo/releases/latest" --jq '.tag_name' 2>/dev/null); then
+              test "$(printf '%s\n' "$old" "$TAG" | sort -V | tail -1)" = "$TAG"
+            fi
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "ArkCoach $TAG" --notes-file body.md
+          fi
+          test "$(gh api "$repo/releases/latest" --jq '.tag_name')" = "$TAG"
+          test "$(gh api "$repo/commits/$TAG" --jq '.sha')" = "$GITHUB_SHA"
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/src/release.json?ref=$TAG" | jq -e --arg t "$TAG" '("v"+.version)==$t'
