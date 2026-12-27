@@ -63,6 +63,21 @@ for row in data:
     assert len(acts)==3
     assert tactics.rank(weights,s,acts)[0]['key']==('招募 丙 2' if s['needs']=='治疗' else '招募 丁 2')
 print('通过 · 模拟候选排序、费用和需求变化')
+w=dict(kind='飞行',farm=4,guard=5,farmFit=2,guardFit=2,threat=3,gain='一般')
+assert tactics.advise(6,16,w)['mode']=='优先叠层'
+assert tactics.advise(6,16,dict(w,farmFit=0))['mode']=='上质量保血'
+assert tactics.advise(6,16,dict(w,threat=5,guardFit=0))['mode']=='先补缺口'
+assert tactics.advise(6,4,dict(w,threat=4))['mode']=='上质量保血'
+assert tactics.advise(15,16,w)['mode']=='上质量保血'
+assert len(tactics.WAVES)==109
+cases=[]
+for fit,chosen in [(2,'招募 甲 2'),(0,'招募 乙 2')]:
+    sample=dict(state,wave=dict(w,farmFit=fit),needs='',list='招募 甲 2 叠层\n招募 乙 2 保血')
+    cases.append(dict(state=sample,chosen=chosen))
+for item in cases:
+    st,acts=tactics.parse_state(item['state'])
+    assert tactics.rank(tactics.fit(cases*3),st,acts)[0]['key']==item['chosen']
+print('通过 · 敌情判断、回合风险和敌情特征学习')
 import cards
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)

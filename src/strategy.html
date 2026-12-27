@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:auto;padding:24px;max-width:1380px;background:#0f161f;color:#eaf1f6;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
 header,.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
 p,small,label,summary{color:#aabccc}small{font-size:12px}p{margin:6px 0 12px}b,summary{color:#88e6cd}
-section{background:#19232f;border:1px solid #334250;border-radius:14px;padding:16px;min-width:0;margin-bottom:14px}
+[hidden]{display:none!important}section{background:#19232f;border:1px solid #334250;border-radius:14px;padding:16px;min-width:0;margin-bottom:14px}
 main{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}article{min-width:0}
 input,button,select,textarea{font:inherit;color:inherit;border-radius:7px;border:1px solid #3d5164;background:#101923;padding:7px 9px;max-width:100%;min-width:0}button,summary{cursor:pointer}
 button{background:#233443}button:hover{border-color:#82e3cf}.go{background:#88e6cd;color:#102522;font-weight:bold}button:disabled{opacity:.45}
@@ -16,9 +16,47 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 #out,#report{white-space:pre-wrap;overflow-wrap:anywhere;color:#9ce9d2;margin-top:10px}
 #id{flex:1;max-width:380px}.danger{color:#ffc5b5}#current{color:#f5ce91}
 @media(max-width:930px){main{grid-template-columns:1fr}body{padding:12px}}
+#basics{margin-top:9px}#basics label{display:flex;align-items:center;gap:8px}#basics input{width:88px}
+.compare{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:22px;padding:15px 0}
+.compare>div{min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.compare select{display:block;width:100%;margin-top:3px}#counter{margin:6px 0}
+#decision{background:#102620;border-left:3px solid #82e3cf;padding:12px 14px;margin-top:12px;border-radius:6px}
+#decision strong{display:block;font-size:18px;color:#88e6cd}#decision.urgent{background:#332822;border-color:#ffb184}
+#decision.urgent strong{color:#ffbe92}#decision div{margin:4px 0}#enemyText{display:block;margin-top:7px}
+@media(max-width:930px){.compare{grid-template-columns:1fr;gap:12px}}
 </style>
 <header><div><h1>终极模拟　/　决策训练</h1><small id="group"></small></div><div class="row"><button id="train" class="go">训练本组并验证</button><a id="cardLink" style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">全卡评分 ↗</a><button id="export">导出本组标注</button><button id="back">返回训练台</button></div></header>
 <div id="note" role="status">正在打开示范库…</div>
+<section id="plan">
+<div class="row"><h2 style="margin:0">本轮上阵　/　叠层还是保血</h2><label><input id="useWave" type="checkbox" style="width:auto"> 评估敌情并随完整决策保存</label></div>
+<div class="row" id="basics"></div>
+<div id="waveBody" hidden>
+<div class="compare">
+<div>
+<div class="row"><b>敌方预告</b><button id="resetWave">清空敌情</button></div>
+<div class="pair"><label>类型<select id="kind"></select></label><label>本波强度<select id="threat"></select></label></div>
+<label class="wide">特训敌人或领袖（可不选）<select id="enemy"></select></label>
+<small id="enemyText"></small>
+</div>
+<div>
+<b>己方两套阵容</b>
+<p id="counter"></p>
+<div class="pair"><label>叠层阵战力<select id="farm"></select></label><label>机制应对<select id="farmFit"></select></label>
+<label>保血阵战力<select id="guard"></select></label><label>机制应对<select id="guardFit"></select></label></div>
+</div>
+<div>
+<b>换上叠层阵的额外收益</b>
+<div class="pair"><label>后续收益<select id="gain"><option value="无">无</option><option selected>一般</option><option value="关键">跨关键门槛</option></select></label>
+<label>预计掉血（可空）<input type="number" id="loss" min="0" max="999" placeholder="未知"></label></div>
+<div id="decision" aria-live="polite"><strong id="mode"></strong><div id="why"></div><small id="margins"></small></div>
+</div>
+</div>
+<details><summary>怎么填？强度、余量和卖血条件</summary>
+<p>按同一回合的常规波次估强度，3 档是正常水平。叠层阵和保血阵各自填上场后的实际战力，包括当轮立即生效的加层。先看整体强度，再单独核对这波的特殊机制。可选敌人预设，也可手动调整强度反映数量、强化和路线。无需上传视频。</p>
+<p>余量 = 己方档位 − 敌方档位，处理吃力再减 1，缺解直接判定不稳。剩余生命不高于 5、从第 13 回合起或面对领袖时要求至少多 1 档。第 15 回合不为未来叠层。只有前 9 轮、生命至少 10、叠层能跨关键门槛、预计只掉 1 血、应对不缺且余量至少 −1 时才考虑主动卖血。掉血留空时不主动卖血。</p>
+<p>普通组按同半程的三类成员等权均值排名，生命、攻击除以间隔、防御、法抗的分位权重为 40%、30%、15%、15%。前后四分位预填 4 档和 2 档，中间为 3 档。领袖按第 14 / 15 回合预填 4 / 5 档，配置生命未按人数调整。数据来自国服 CN_20261223_V3_1_1。只做相对估计，未模拟技能、数量或实际掉血。</p>
+<p>完整标注时可在候选末尾加「叠层」「保血」等标签，重新训练后模型可结合敌情学习示范偏好。当前建议由规则给出，不执行游戏操作。</p></details>
+</div></section>
 <main><article>
 <section><div class="row"><select id="id" aria-label="选择示范"></select><b id="time"></b></div>
 <img id="shot" alt="当前示范画面"><input type="range" id="seek" value="0" min="0" max="0" aria-label="示范时间">
@@ -31,7 +69,7 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 <div class="row"><input id="match" placeholder="对局名" aria-label="对局名" maxlength="64"><select id="split" aria-label="用途"><option>训练</option><option>验证</option></select><select id="result" aria-label="结果"><option>未记录</option><option>通关</option><option>未通关</option></select><button id="meta">保存归档</button></div>
 </section>
 </article><article>
-<section><h2>教模型比较选项</h2><p>填写当前局面，列出当时能选的动作。所有字段均按操作前的画面填写，别把实际选择写进需求。</p>
+<section><h2>教模型比较选项</h2><p>填写当前局面，列出当时能选的动作。所有字段均按操作前的画面填写，别把实际选择写进需求。回合和目标生命在页面顶部填写。</p>
 <div id="nums" class="nums"></div>
 <label class="wide">场上阵容<input id="team" placeholder="干员名用空格隔开，同名可重复"></label>
 <label class="wide">候补干员<input id="bench" placeholder="没有则留空"></label>
@@ -55,11 +93,87 @@ const kinds='招募 刷新 升级 冻结 解冻 部署 换位 撤回 就绪 选�
 const numbers={round:'回合',cash:'资金',hp:'目标生命',slots:'可部署空位',level:'调度中心等级',timer:'剩余秒数'};
 const fields=['team','bench','needs',...Object.keys(numbers)];
 const button=(box,text,fn)=>{let b=document.createElement('button');b.textContent=text;$(box).append(b);b.onclick=wrap(fn)};
-function wrap(fn){return async()=>{if(busy)return;busy=true;document.querySelector('main').inert=true;try{await fn()}catch(e){msg(e.message)}finally{busy=false;document.querySelector('main').inert=false}}}
+function wrap(fn){return async()=>{if(busy)return;busy=true;document.querySelector('main').inert=$('plan').inert=true;try{await fn()}catch(e){msg(e.message)}finally{busy=false;document.querySelector('main').inert=$('plan').inert=false}}}
 function click(key,fn){$(key).onclick=wrap(fn)}
 async function api(cmd,v={}){const res=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,group,id,i,...v})});let x=await res.json();if(x.error)throw Error(x.error);return x}
-for(let [k,l] of Object.entries(numbers)){let label=document.createElement('label');label.textContent=l;let input=document.createElement('input');input.type='number';input.min=0;input.id=k;label.append(input);$('nums').append(label)}
+for(let [k,l] of Object.entries(numbers)){let label=document.createElement('label');label.textContent=l;let input=document.createElement('input');input.type='number';input.min=0;input.id=k;label.append(input);(['round','hp'].includes(k)?$('basics'):$('nums')).append(label)}
 $('cardLink').onclick=()=>{const r=$('round').valueAsNumber;$('cardLink').href=Number.isInteger(r)&&r>=1&&r<=15?'cards#round='+r:'cards'};
+let waveData,requestId=0,planTimer;
+const waveFields=['threat','farm','farmFit','guard','guardFit'];
+const grades=['很弱','偏弱','正常','偏强','极强'];
+function setupWave(d){
+ waveData=d;
+ for(const k of Object.keys(d.checks))$('kind').add(new Option(k,k));
+ for(const k of waveFields){
+  $(k).add(new Option('请选择',''));
+  const fit=k.endsWith('Fit');
+  (fit?['缺解','吃力','能处理']:grades).forEach((label,i)=>$(k).add(new Option(fit?label:(i+1)+' · '+label,String(fit?i:i+1))));
+ }
+ resetWave();
+
+}
+function choicesForWave(){
+ const kind=$('kind').value,rd=+$('round').value;
+ $('counter').textContent=waveData.checks[kind];
+ $('enemy').replaceChildren(new Option('自定敌方强度',''));
+ for(const [name,[label,stage]] of Object.entries(waveData.waves)){
+  if(kind===label&&(stage<=2||stage===rd))$('enemy').add(new Option(name+(stage<=2?(stage===1?' · 前半程':' · 后半程'):''),name))
+ }
+}
+function resetWave(v){
+ if(!waveData)return;
+ $('useWave').checked=!!v||location.hash==='#plan';
+ $('kind').value=v?.kind??'常规';choicesForWave();
+ $('enemy').value=v?.name??'';
+ for(const k of waveFields)$(k).value=v?.[k]??'';
+ $('gain').value=v?.gain??'一般';$('loss').value=v?.loss??'';
+ preview();
+}
+function readWave(){
+ const w={name:$('enemy').value,kind:$('kind').value,gain:$('gain').value};
+ if(!Number.isInteger(+$('round').value)||+$('round').value<1||+$('round').value>15||!Number.isInteger(+$('hp').value)||+$('hp').value<1)throw Error('请先填回合（1–15）和剩余生命。');
+ if(w.kind==='领袖'&&+$('round').value<14)throw Error('终极模拟领袖请选第 14 或 15 回合。');
+ for(const k of waveFields){
+  if($(k).value==='')throw Error('请选择三项强度，并确认两套阵容能否处理本波机制。');
+  w[k]=+$(k).value
+ }
+ if($('loss').value!=='')w.loss=$('loss').valueAsNumber;
+ return w
+}
+function showPlan(title,why='',extra=''){
+ $('mode').textContent=title;$('why').textContent=why;$('margins').textContent=extra;
+ $('decision').className=title.includes('补缺口')||title.includes('保血')?'urgent':'';
+}
+function preview(){
+ const seq=++requestId;clearTimeout(planTimer);
+ $('waveBody').hidden=!$('useWave').checked;
+ if($('waveBody').hidden||!waveData)return;
+ const ref=waveData.waves[$('enemy').value];
+ $('enemyText').textContent=ref?(ref[1]>2?'':'同组参考 · ')+ref[3]+' · 建议 '+ref[2]+' 档，可按预告修正':'按同一回合比较，3 档代表正常水平。';
+ let wave;try{wave=readWave()}catch(e){showPlan('等待补全',e.message);return}
+ showPlan('正在评估…');
+ planTimer=setTimeout(async()=>{
+  try{
+   const p=await api('waveplan',{wave,round:+$('round').value,hp:+$('hp').value});
+   if(seq!==requestId)return;
+   const [f,g]=p.margin.map(n=>n===-6?'缺解':(n>0?'+':'')+n);
+   showPlan(p.mode,p.reason+(p.margin.includes(-6)?' '+p.check:''),'叠层阵余量 '+f+'　保血阵 '+g+'　建议至少 '+p.reserve+' 档')
+  }catch(e){if(seq===requestId)showPlan('无法评估',e.message)}
+ },90)
+}
+function waveChange(){
+ if(run)dirty=true;$('ranking').textContent='';preview()
+}
+for(const k of [...waveFields,'kind','enemy','gain','loss','useWave'])$(k).oninput=()=>{
+ if(k==='kind'){
+  choicesForWave();$('threat').value='';
+  $('farmFit').value=$('guardFit').value='';
+ }
+ if(k==='enemy')$('threat').value=waveData.waves[$('enemy').value]?.[2]??'';
+ if(['enemy','kind'].includes(k))$('loss').value='';
+ waveChange()
+};
+$('resetWave').onclick=()=>{resetWave();$('useWave').checked=true;waveChange()};
 function opts(prefer=''){
  let keep=prefer||$('pick').value;$('pick').replaceChildren(new Option('请选择实际动作',''));
  for(let line of $('choices').value.split('\n')){
@@ -71,13 +185,16 @@ function opts(prefer=''){
 }
 function clear(s,chosen){
  $('pick').value='';for(let k of fields)$(k).value=s?.[k]??'';
- $('choices').value=s?.list||'';opts(chosen);$('ranking').textContent='';dirty=false
+ $('choices').value=s?.list||'';opts(chosen);resetWave(s?.wave);$('ranking').textContent='';dirty=false
 }
 function state(){
- let s={list:$('choices').value};
+ let s={list:$('choices').value};if($('useWave').checked)s.wave=readWave();
  for(let k of fields){let val=$(k).value;if(k in numbers&&val==='')throw Error('请填写'+numbers[k]);s[k]=k in numbers?+val:val}return s
 }
-for(let k of [...fields,'choices','pick'])$(k).oninput=()=>{dirty=true;$('ranking').textContent='';if(k==='cash'||k==='choices')opts()};
+for(let k of [...fields,'choices','pick'])$(k).oninput=()=>{dirty=true;$('ranking').textContent='';if(k==='cash'||k==='choices')opts();
+ if(k==='round'&&waveData&&$('kind').value==='领袖'){choicesForWave();$('threat').value=''}
+ if(k==='round')$('loss').value='';
+ if(k==='round'||k==='hp')preview()};
 function leave(){return !dirty||confirm('当前局面尚未保存，放弃这次输入？')}
 function stamp(j){let t=run.times[j];return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t*10)%10}
 function show(j,force=false){
@@ -124,7 +241,7 @@ click('save',()=>{if(!$('pick').value)throw Error('请选择玩家实际动作')
 click('del',()=>{if(confirm('删除当前决策标注？'))return store('tremove',{})});
 click('meta',()=>store('tmeta',{match:$('match').value,split:$('split').value,result:$('result').value}));
 click('prev',()=>show(i-1));click('next',()=>show(i+1));click('move',()=>{let j=run.moves.find(x=>x>i);if(j===undefined)throw Error('后面没有已记录手势，可用时间轴选帧');show(j)});
-click('reuse',()=>{let r=doc.rows.filter(x=>x.i<i&&x.state).pop();if(!r)throw Error('本段前面还没有完整决策');if(leave()){clear(r.state);dirty=true;msg('已带入上一条，请核对本帧的资金、阵容和选项')}});
+click('reuse',()=>{let r=doc.rows.filter(x=>x.i<i&&x.state).pop();if(!r)throw Error('本段前面还没有完整决策');if(leave()){clear({...r.state,wave:undefined});dirty=true;msg('已带入上一条，敌情已清空，请核对本轮及阵容。')}});
 $('id').onchange=wrap(()=>load($('id').value));$('seek').onchange=()=>show(+$('seek').value);
 click('train',async()=>{if(!run)throw Error('请先添加示范');checkMeta();if(dirty)throw Error('请先保存当前局面');msg('正在训练…');report(await api('tfit'));try{const ch=new BroadcastChannel('arkcoach-scores');ch.postMessage('refresh');ch.close()}catch{}msg('训练完成，全卡已重新评分。请到“全卡评分”查看分数和依据。')});
 click('visual',async()=>{let {visual:g}=await api('tpredict');$('out').textContent=(g.close?'画面近邻建议 · '+g.kind:'与已学画面相差较大，暂不判断')+'　误差 '+g.error+(doc.split==='训练'?'　训练局，可能命中原帧':'')});
@@ -138,8 +255,15 @@ click('export',async()=>{
 click('back',()=>{if(leave()){window.close();location.href='./'}});
 async function init(){
  let s=await api('status');group=s.config.group;$('group').textContent=group+' · 手工标注，模型不会点击游戏';
+ setupWave(await api('waveinfo'));
+ if(location.hash==='#plan'){
+  document.querySelector('main').hidden=true;$('train').hidden=$('export').hidden=true;
+  $('useWave').parentElement.hidden=true;
+  msg('快速试算 · 手动填写预告和阵容，结果仅本次可见。若要随示范保存，请打开「决策训练」。');
+  return
+ }
  let lib=(await api('list')).runs;
- if(!lib.length){document.querySelector('main').hidden=true;throw Error('当前组没有示范，请回到训练台录制或导入一局。')}
+ if(!lib.length){$('useWave').parentElement.hidden=true;document.querySelector('main').hidden=true;$('useWave').checked=true;preview();$('train').disabled=$('export').disabled=true;msg('可以直接评估本轮。训练偏好时请先回到训练台导入示范。');return}
  for(let r of lib)$('id').append(new Option(r.title,r.id));
  let [a,b]=location.hash.slice(1).split('/');let hit=lib.some(x=>x.id===a);
  await load(hit?a:lib[0].id,hit&&Number.isInteger(+b)?+b:0)
