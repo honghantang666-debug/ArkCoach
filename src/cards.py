@@ -2,6 +2,10 @@
 from collections import defaultdict
 import tactics as t
 import core
+def canonical(name):
+    # The old handbook contained only the medic form.
+    return '阿米娅（医疗）' if name=='阿米娅' else name
+
 def extract(root):
     grouped=defaultdict(list); results=defaultdict(set); splits=defaultdict(set)
     for sid,d in t.docs(root):
@@ -13,10 +17,10 @@ def extract(root):
             if not 1<=s['round']<=15:continue
             chosen=next((a for a in acts if a['key']==r['chosen']),None)
             if not chosen:continue
-            own=set(t.tokens(s['team'])+t.tokens(s['bench']))
-            for n in {a['name'] for a in acts if a['kind']=='招募'}:
+            own=set(map(canonical,t.tokens(s['team'])+t.tokens(s['bench'])))
+            for n in {canonical(a['name']) for a in acts if a['kind']=='招募'}:
                 dup='追同名' if n in own else '首抓'
-                action='抓了' if chosen['kind']=='招募' and chosen['name']==n else '跳过'
+                action='抓了' if chosen['kind']=='招募' and canonical(chosen['name'])==n else '跳过'
                 grouped[mid,n,dup].append((s['round'],sid,r['i'],action))
     rows=[];skipped=0
     for (mid,name,dup),events in sorted(grouped.items()):
@@ -42,10 +46,12 @@ def catalog():
     cards,_=json.JSONDecoder().raw_decode(html.split('const DATA=',1)[1])
     return cards
 
+def curve(row):
+    # Roles overlap. A second use must never dilute a specialist or double count.
+    return list(map(max,zip(*row[3].values())))
+
 def base_scores():
-    # Immediate combat value comes directly from the turn curve.
-    return {row[0]:row[9][0] if row[3]=='即战力' else sum(map(int,row[4].split()))
-            for row in catalog()}
+    return {row[0]:curve(row)[0] for row in catalog()}
 
 def estimate(base,rows):
     # Each bucket holds [buy n, buy wins, pass n, pass wins].
@@ -78,23 +84,22 @@ def review(root,manual):
         k=r['game'].strip()
         if k in meta and (meta[k][0]!=r['split'] or meta[k][1] not in ('未记录',r['won'])):bad.add(k)
         meta[k]=(r['split'],r['won'])
-    bases=base_scores()
+    curves={row[0]:curve(row) for row in catalog()}
+    bases={n:values[0] for n,values in curves.items()}
     grouped=defaultdict(list)
     merged={}
     for r in auto+manual:
-        name=r['n'];match=r['game'].strip()
+        name=canonical(r['n']);match=r['game'].strip()
         if name in bases and match not in bad:merged[match,name,r['dup']]=r
     for r in merged.values():
         grouped[r['n'],r['dup'],0].append(r)
         grouped[r['n'],r['dup'],1 if r['round']<=4 else 2 if r['round']<=9 else 3].append(r)
     scores={dup:[{name:estimate(base,grouped[name,dup,i]) for name,base in bases.items()} for i in range(4)] for dup in ('首抓','追同名')}
-    for row in catalog():
-        if len(row)<10:continue
-        name,curve=row[0],row[9]
+    for name,values in curves.items():
         for profiles in scores.values():
             for m in profiles:
                 item=m[name]
-                item['byTurn']=[min(100,max(0,x+item['adjust'])) for x in curve]
+                item['byTurn']=[min(100,max(0,x+item['adjust'])) for x in values]
     return dict(auto=auto,skipped=skipped,conflicts=sorted(bad),scores=scores)
 
 def after_training(root):
@@ -107,13 +112,14 @@ def after_training(root):
         items=profiles[0]
         summary[dup]=dict(total=len(items),ready=sum(x['overlap']>=5 for x in items.values()),
                           changes=[dict(name=n,**x) for n,x in items.items() if x['delta']])
-    core.save(root/'card_scores.json',dict(format=2,scores=scores,manualRev=data['rev']))
+    core.save(root/'card_scores.json',dict(format=3,scores=scores,manualRev=data['rev']))
     return summary
 
 def handle(root,p):
     path=root/'pick_history.json'
     data=core.load(path,dict(rev=0,rows=[]))
     if p['cmd']=='cardload':
+        data['rows']=[dict(r,n=canonical(r['n'])) for r in data['rows']]
         return dict(data,**review(root,data['rows']))
     t.check(p.get('rev')==data['rev'],'记录已变动，请刷新页面后再保存')
     rows=p['rows'];seen=set();ids={}
@@ -122,6 +128,7 @@ def handle(root,p):
         t.check(set(r)=={'game','n','dup','round','split','take','won'},'记录字段无效')
         t.check(all(isinstance(r[k],str) and 0<len(r[k].strip())<=64 for k in ('game','n')) and type(r['round'])==int and 1<=r['round']<=15,'对局名或回合无效')
         t.check(r['dup'] in ['追同名','首抓'] and r['split'] in ['训练','验证'] and r['take'] in ['抓了','跳过'] and r['won'] in ['通关','未通关'],'对局值无效')
+        r['n']=canonical(r['n'])
         key=r['game'].strip(),r['n'],r['dup'];pair=r['split'],r['won']
         t.check(key not in seen and ids.setdefault(key[0],pair)==pair,'重复或互相矛盾的对局')
         seen.add(key)

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ArkCoach 3.7.1 · 本地训练台</title>
+<title>ArkCoach 3.8 · 本地训练台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10161d;color:#eff3f8;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;--accent:#8be7cf;--dim:#a6b6c7;--line:#31404e}
 header{border-bottom:1px solid var(--line);background:#141d27}
@@ -32,8 +32,8 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}kbd{font:600 12px mon
 #batchBar{accent-color:var(--accent);width:100%;height:7px;display:block;margin:9px 0}
 #pickRoutes{padding:4px 8px;font-size:13px}
 dialog::backdrop{background:#0009}#upPane p{margin:12px 0}#upPane small{display:block;margin-top:12px}#upNote{background:#102726;border-radius:8px;padding:10px}</style>
-<header><div class="wrap flex spread"><div class="flex"><span class="brand"><span class="icon">A</span>ArkCoach</span><small>03.7.1　/　国服 PC · 本机训练</small></div>
-<div class="flex"><a class="btn primary" id="teach" href="strategy" target="_blank" rel="noreferrer">决策训练 ↗</a><a style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">关键卡评分 ↗</a><button id="folder">数据目录</button><a href="review" target="_blank" rel="noreferrer">终极模拟复盘</a><button id="updates">软件更新</button><button id="exit">退出程序</button></div></div></header>
+<header><div class="wrap flex spread"><div class="flex"><span class="brand"><span class="icon">A</span>ArkCoach</span><small>03.8　/　国服 PC · 本机训练</small></div>
+<div class="flex"><a class="btn primary" id="teach" href="strategy" target="_blank" rel="noreferrer">决策训练 ↗</a><a style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">全卡评分 ↗</a><button id="folder">数据目录</button><a href="review" target="_blank" rel="noreferrer">终极模拟复盘</a><button id="updates">软件更新</button><button id="exit">退出程序</button></div></div></header>
 <dialog id="upPane" class="panel" style="color:#eff3f8;width:min(500px,95vw);box-shadow:0 10px 70px #000a">
 <div class="flex spread"><h2 style="margin:0">软件更新</h2><button id="upClose">关闭</button></div>
 <p>ArkCoach <b id="ver">3.5.0</b>　·　GitHub 私有仓库</p>
@@ -90,7 +90,7 @@ dialog::backdrop{background:#0009}#upPane p{margin:12px 0}#upPane small{display:
 <hr><label class="btn primary" id="fileBtn">选择电脑上的视频<input type="file" id="file" hidden accept=".mp4,.mov,.webm,.avi,.mkv"></label>
 <p>MP4、MOV、MKV、WebM、AVI，最多 8 GiB。原片仅在电脑本地临时处理。</p>
 <button id="watch">打开网页，播放中学习</button><p>在可正常播放的视频左上、右下角各按一次 F8。按 F10 结束。留空网址可直接框选本机播放器。请先完成登录、关掉通知，录制时不要换页。</p>
-<hr><h3>模型会学到什么？</h3><p>每秒约一帧，最多两小时。自动学习画面变化，并可查找相似场景。录像没有原始鼠标轨迹，需在画面补标或采用相似示范，再用于自动操作。要更新关键卡评分，请在决策训练里记录可负担的招募选项、实际选择和整局结果，或到关键卡页面补录。</p>
+<hr><h3>模型会学到什么？</h3><p>每秒约一帧，最多两小时。自动学习画面变化，并可查找相似场景。录像没有原始鼠标轨迹，需在画面补标或采用相似示范，再用于自动操作。要更新全卡评分，请在决策训练里记录可负担的招募选项、实际选择和整局结果，或到关键卡页面补录。</p>
 <small>导入后原片不留存，抽取的画面会保存在本地。视频应使用和游戏一致的宽高比，不带主播边框或黑边。</small></section>
 <section id="p2" hidden><h2>按选中示范操作</h2>
 <p>按时间顺序逐步比对游戏实景。只有连续两次通过画面检查才会发送鼠标操作。无法自主处理新局面。</p>

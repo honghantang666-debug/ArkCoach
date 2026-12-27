@@ -67,12 +67,23 @@ import cards
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     base=cards.base_scores()
-    assert len(base)==47
+    catalog=cards.catalog()
+    assert len(base)==len(catalog)==220
+    from collections import Counter
+    assert Counter(r[4] for r in catalog)=={'常规卡':142,'隐藏卡':2,'自选候选':67,'系统原型':9}
+    assert Counter(r[1] for r in catalog if r[4]=='常规卡')=={1:20,2:24,3:26,4:27,5:25,6:20}
+    for row in catalog:
+        assert row[3] and set(row[3])<={'即战力','叠层','经济','输出终端','辅助'}
+        assert all(len(v)==15 and all(type(n)==int and 0<=n<=100 for n in v) for v in row[3].values())
+    assert cards.canonical('阿米娅') in base
     opening=cards.review(root,[])['scores']['首抓'][0]
     mirror=next(r for r in cards.catalog() if r[0]=='镜匠')
-    assert mirror[3]=='即战力' and mirror[4] is None and not mirror[7]
+    assert set(mirror[3])=={'即战力'} and not mirror[7]
+    assert opening['锏']['byTurn'][-1]>opening['锏']['byTurn'][0]
+    assert opening['老鲤']['byTurn'][-1]<opening['老鲤']['byTurn'][0]
+    assert base['摆渡人']<50
     curve=opening['镜匠']['byTurn']
-    assert base['镜匠']==curve[0] and mirror[9]==curve
+    assert base['镜匠']==curve[0] and mirror[3]['即战力']==curve
     assert len(curve)==15 and curve[0]==96 and curve[-1]==60
     assert all(a>b for a,b in zip(curve,curve[1:]))
     name=min(base,key=base.get)
@@ -83,5 +94,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert report['scores']['追同名'][0][name]['delta']==0
     assert cards.after_training(root)==cards.after_training(root)
     assert not cards.estimate(85,picks[1:])['delta']
-    print('通过 · 关键卡重评、对照门槛和验证局隔离')
+    print('通过 · 全卡重评、对照门槛和验证局隔离')
 print('自检完毕。此测试不验证国服客户端是否接受操作。')

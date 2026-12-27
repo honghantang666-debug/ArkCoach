@@ -17,7 +17,7 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 #id{flex:1;max-width:380px}.danger{color:#ffc5b5}#current{color:#f5ce91}
 @media(max-width:930px){main{grid-template-columns:1fr}body{padding:12px}}
 </style>
-<header><div><h1>终极模拟　/　决策训练</h1><small id="group"></small></div><div class="row"><button id="train" class="go">训练本组并验证</button><a id="cardLink" style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">关键卡评分 ↗</a><button id="export">导出本组标注</button><button id="back">返回训练台</button></div></header>
+<header><div><h1>终极模拟　/　决策训练</h1><small id="group"></small></div><div class="row"><button id="train" class="go">训练本组并验证</button><a id="cardLink" style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">全卡评分 ↗</a><button id="export">导出本组标注</button><button id="back">返回训练台</button></div></header>
 <div id="note" role="status">正在打开示范库…</div>
 <main><article>
 <section><div class="row"><select id="id" aria-label="选择示范"></select><b id="time"></b></div>
@@ -27,7 +27,7 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 <div class="row" id="quick"></div><div id="marks" class="row"></div>
 <div class="row"><button id="del" class="danger">删除本帧标注</button><button id="visual">仅看画面猜动作</button></div>
 <div id="out"></div></section>
-<section><h2>对局归档</h2><p>同一场的所有片段用同一个对局名。请提前留出整局做验证，验证局不参与拟合。训练局的结局用于关键卡评分。</p>
+<section><h2>对局归档</h2><p>同一场的所有片段用同一个对局名。请提前留出整局做验证，验证局不参与拟合。训练局的结局用于全卡评分。</p>
 <div class="row"><input id="match" placeholder="对局名" aria-label="对局名" maxlength="64"><select id="split" aria-label="用途"><option>训练</option><option>验证</option></select><select id="result" aria-label="结果"><option>未记录</option><option>通关</option><option>未通关</option></select><button id="meta">保存归档</button></div>
 </section>
 </article><article>
@@ -95,7 +95,7 @@ function report(s){
  '\n'+(s.ordered?'候选首选命中 '+s.correct+'/'+s.ordered+'，并列计未命中':'完整决策暂不足以验证')+
  '\n已记录的示范结局 · 通关 '+s.passed+' 局，未通关 '+s.lost+' 局':'请保存标注后训练本组。修改标注后需重新训练。';
  if(s?.ratings){
-  $('report').textContent+='\n训练时关键卡评分 · 全阶段（相对原始参考分，回合分见手册）';
+  $('report').textContent+='\n训练时全卡评分 · 全阶段（相对首回合基础分，回合分见手册）';
   for(const [kind,q] of Object.entries(s.ratings)){
    const shifts=q.changes.slice().sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
    $('report').textContent+='\n'+kind+' · '+q.ready+'/'+q.total+' 张有足够对照，'+shifts.length+' 张调分'+(shifts.length?'　'+shifts.slice(0,4).map(x=>x.name+' '+x.base+'→'+x.score).join('　'):'');
@@ -126,7 +126,7 @@ click('meta',()=>store('tmeta',{match:$('match').value,split:$('split').value,re
 click('prev',()=>show(i-1));click('next',()=>show(i+1));click('move',()=>{let j=run.moves.find(x=>x>i);if(j===undefined)throw Error('后面没有已记录手势，可用时间轴选帧');show(j)});
 click('reuse',()=>{let r=doc.rows.filter(x=>x.i<i&&x.state).pop();if(!r)throw Error('本段前面还没有完整决策');if(leave()){clear(r.state);dirty=true;msg('已带入上一条，请核对本帧的资金、阵容和选项')}});
 $('id').onchange=wrap(()=>load($('id').value));$('seek').onchange=()=>show(+$('seek').value);
-click('train',async()=>{if(!run)throw Error('请先添加示范');checkMeta();if(dirty)throw Error('请先保存当前局面');msg('正在训练…');report(await api('tfit'));try{const ch=new BroadcastChannel('arkcoach-scores');ch.postMessage('refresh');ch.close()}catch{}msg('训练完成，关键卡已重新评分。请到“关键卡评分”查看分数和依据。')});
+click('train',async()=>{if(!run)throw Error('请先添加示范');checkMeta();if(dirty)throw Error('请先保存当前局面');msg('正在训练…');report(await api('tfit'));try{const ch=new BroadcastChannel('arkcoach-scores');ch.postMessage('refresh');ch.close()}catch{}msg('训练完成，全卡已重新评分。请到“全卡评分”查看分数和依据。')});
 click('visual',async()=>{let {visual:g}=await api('tpredict');$('out').textContent=(g.close?'画面近邻建议 · '+g.kind:'与已学画面相差较大，暂不判断')+'　误差 '+g.error+(doc.split==='训练'?'　训练局，可能命中原帧':'')});
 click('predict',async()=>{let {rank:r}=await api('tpredict',{state:state()});$('ranking').textContent=r.length?'偏好分数 · 非胜率\n'+r.map((a,n)=>(n+1)+'　'+a.key+'　'+a.score.toFixed(3)).join('\n'):'尚无可用权重，请在训练局标注不同候选的完整决策。'});
 click('export',async()=>{
