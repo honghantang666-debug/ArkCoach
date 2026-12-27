@@ -35,12 +35,15 @@ def extract(root):
     return rows,skipped
 # Score the first affordable decision for each card per match and ownership state.
 # Do not feed validation outcomes or the previous rating back into the estimate.
-def base_scores():
+def catalog():
     import json
     from pathlib import Path
     html=Path(__file__).with_name('cards.html').read_text('utf8')
     cards,_=json.JSONDecoder().raw_decode(html.split('const DATA=',1)[1])
-    return {row[0]:sum(map(int,row[4].split())) for row in cards}
+    return cards
+
+def base_scores():
+    return {row[0]:sum(map(int,row[4].split())) for row in catalog()}
 
 def estimate(base,rows):
     # Each bucket holds [buy n, buy wins, pass n, pass wins].
@@ -57,7 +60,7 @@ def estimate(base,rows):
     raw=12*weighted/(overlap+10) if overlap>=5 else 0.
     delta=(1 if raw>=0 else -1)*min(10,int(abs(raw)+.500000001))
     score=min(100,max(0,base+delta))
-    return dict(base=base,score=score,delta=score-base,overlap=overlap,
+    return dict(base=base,score=score,adjust=delta,delta=score-base,overlap=overlap,
                 gap=round(100*weighted/overlap,1) if overlap else None,
                 take=sum(b[0] for b in buckets),skip=sum(b[2] for b in buckets))
 
@@ -83,6 +86,13 @@ def review(root,manual):
         grouped[r['n'],r['dup'],0].append(r)
         grouped[r['n'],r['dup'],1 if r['round']<=4 else 2 if r['round']<=9 else 3].append(r)
     scores={dup:[{name:estimate(base,grouped[name,dup,i]) for name,base in bases.items()} for i in range(4)] for dup in ('首抓','追同名')}
+    for row in catalog():
+        if len(row)<10:continue
+        name,curve=row[0],row[9]
+        for profiles in scores.values():
+            for m in profiles:
+                item=m[name]
+                item['byTurn']=[min(100,max(0,x+item['adjust'])) for x in curve]
     return dict(auto=auto,skipped=skipped,conflicts=sorted(bad),scores=scores)
 
 def after_training(root):
@@ -95,7 +105,7 @@ def after_training(root):
         items=profiles[0]
         summary[dup]=dict(total=len(items),ready=sum(x['overlap']>=5 for x in items.values()),
                           changes=[dict(name=n,**x) for n,x in items.items() if x['delta']])
-    core.save(root/'card_scores.json',dict(format=1,scores=scores,manualRev=data['rev']))
+    core.save(root/'card_scores.json',dict(format=2,scores=scores,manualRev=data['rev']))
     return summary
 
 def handle(root,p):

@@ -67,7 +67,11 @@ import cards
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     base=cards.base_scores()
-    assert len(base)==46
+    assert len(base)==47
+    opening=cards.review(root,[])['scores']['首抓'][0]
+    curve=opening['镜匠']['byTurn']
+    assert len(curve)==15 and curve[0]==96 and curve[-1]==60
+    assert all(a>b for a,b in zip(curve,curve[1:]))
     name=min(base,key=base.get)
     picks=[dict(game='test'+str(i),n=name,dup='首抓',split='训练' if i<10 else '验证',
                 round=2,take='抓了' if i%10<5 else '跳过',won='通关' if 5<=i<15 else '未通关') for i in range(20)]

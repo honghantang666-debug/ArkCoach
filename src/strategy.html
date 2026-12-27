@@ -17,7 +17,7 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 #id{flex:1;max-width:380px}.danger{color:#ffc5b5}#current{color:#f5ce91}
 @media(max-width:930px){main{grid-template-columns:1fr}body{padding:12px}}
 </style>
-<header><div><h1>终极模拟　/　决策训练</h1><small id="group"></small></div><div class="row"><button id="train" class="go">训练本组并验证</button><a style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">关键卡评分 ↗</a><button id="export">导出本组标注</button><button id="back">返回训练台</button></div></header>
+<header><div><h1>终极模拟　/　决策训练</h1><small id="group"></small></div><div class="row"><button id="train" class="go">训练本组并验证</button><a id="cardLink" style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">关键卡评分 ↗</a><button id="export">导出本组标注</button><button id="back">返回训练台</button></div></header>
 <div id="note" role="status">正在打开示范库…</div>
 <main><article>
 <section><div class="row"><select id="id" aria-label="选择示范"></select><b id="time"></b></div>
@@ -27,7 +27,7 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 <div class="row" id="quick"></div><div id="marks" class="row"></div>
 <div class="row"><button id="del" class="danger">删除本帧标注</button><button id="visual">仅看画面猜动作</button></div>
 <div id="out"></div></section>
-<section><h2>对局归档</h2><p>同一场的所有片段用同一个对局名。请提前留出整局做验证，验证局不参与拟合。结局仅供统计。</p>
+<section><h2>对局归档</h2><p>同一场的所有片段用同一个对局名。请提前留出整局做验证，验证局不参与拟合。训练局的结局用于关键卡评分。</p>
 <div class="row"><input id="match" placeholder="对局名" aria-label="对局名" maxlength="64"><select id="split" aria-label="用途"><option>训练</option><option>验证</option></select><select id="result" aria-label="结果"><option>未记录</option><option>通关</option><option>未通关</option></select><button id="meta">保存归档</button></div>
 </section>
 </article><article>
@@ -59,6 +59,7 @@ function wrap(fn){return async()=>{if(busy)return;busy=true;document.querySelect
 function click(key,fn){$(key).onclick=wrap(fn)}
 async function api(cmd,v={}){const res=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,group,id,i,...v})});let x=await res.json();if(x.error)throw Error(x.error);return x}
 for(let [k,l] of Object.entries(numbers)){let label=document.createElement('label');label.textContent=l;let input=document.createElement('input');input.type='number';input.min=0;input.id=k;label.append(input);$('nums').append(label)}
+$('cardLink').onclick=()=>{const r=$('round').valueAsNumber;$('cardLink').href=Number.isInteger(r)&&r>=1&&r<=15?'cards#round='+r:'cards'};
 function opts(prefer=''){
  let keep=prefer||$('pick').value;$('pick').replaceChildren(new Option('请选择实际动作',''));
  for(let line of $('choices').value.split('\n')){
@@ -94,7 +95,7 @@ function report(s){
  '\n'+(s.ordered?'候选首选命中 '+s.correct+'/'+s.ordered+'，并列计未命中':'完整决策暂不足以验证')+
  '\n已记录的示范结局 · 通关 '+s.passed+' 局，未通关 '+s.lost+' 局':'请保存标注后训练本组。修改标注后需重新训练。';
  if(s?.ratings){
-  $('report').textContent+='\n训练时关键卡评分 · 全阶段（相对基础分）';
+  $('report').textContent+='\n训练时关键卡评分 · 全阶段（相对原始参考分，回合分见手册）';
   for(const [kind,q] of Object.entries(s.ratings)){
    const shifts=q.changes.slice().sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
    $('report').textContent+='\n'+kind+' · '+q.ready+'/'+q.total+' 张有足够对照，'+shifts.length+' 张调分'+(shifts.length?'　'+shifts.slice(0,4).map(x=>x.name+' '+x.base+'→'+x.score).join('　'):'');
