@@ -33,12 +33,76 @@ def extract(root):
         sid,i,a=first[0]
         rows.append(dict(id=sid,i=i,game=mid,n=name,dup=dup,take=a,round=rd,split=next(iter(splits[mid])),won=next(iter(results[mid]))))
     return rows,skipped
+# Score the first affordable decision for each card per match and ownership state.
+# Do not feed validation outcomes or the previous rating back into the estimate.
+def base_scores():
+    import json
+    from pathlib import Path
+    html=Path(__file__).with_name('cards.html').read_text('utf8')
+    cards,_=json.JSONDecoder().raw_decode(html.split('const DATA=',1)[1])
+    return {row[0]:sum(map(int,row[4].split())) for row in cards}
+
+def estimate(base,rows):
+    # Each bucket holds [buy n, buy wins, pass n, pass wins].
+    buckets=[[0]*4 for _ in range(3)]
+    for r in rows:
+        if r['split']!='训练':continue
+        b=buckets[0 if r['round']<=4 else 1 if r['round']<=9 else 2]
+        i=0 if r['take']=='抓了' else 2
+        b[i]+=1;b[i+1]+=int(r['won']=='通关')
+    overlap=0;weighted=0.
+    for n,w,m,v in buckets:
+        k=min(n,m)
+        if k:overlap+=k;weighted+=k*(w/n-v/m)
+    raw=12*weighted/(overlap+10) if overlap>=5 else 0.
+    delta=(1 if raw>=0 else -1)*min(10,int(abs(raw)+.500000001))
+    score=min(100,max(0,base+delta))
+    return dict(base=base,score=score,delta=score-base,overlap=overlap,
+                gap=round(100*weighted/overlap,1) if overlap else None,
+                take=sum(b[0] for b in buckets),skip=sum(b[2] for b in buckets))
+
+def review(root,manual):
+    auto,skipped=extract(root)
+    meta={};bad=set()
+    for _,d in t.docs(root):
+        k=d['match'].strip()
+        split,won=meta.get(k,(d['split'],'未记录'))
+        if split!=d['split'] or (won!='未记录' and d['result'] not in (won,'未记录')):bad.add(k)
+        meta[k]=(split,d['result'] if won=='未记录' else won)
+    for r in manual:
+        k=r['game'].strip()
+        if k in meta and (meta[k][0]!=r['split'] or meta[k][1] not in ('未记录',r['won'])):bad.add(k)
+        meta[k]=(r['split'],r['won'])
+    bases=base_scores()
+    grouped=defaultdict(list)
+    merged={}
+    for r in auto+manual:
+        name=r['n'];match=r['game'].strip()
+        if name in bases and match not in bad:merged[match,name,r['dup']]=r
+    for r in merged.values():
+        grouped[r['n'],r['dup'],0].append(r)
+        grouped[r['n'],r['dup'],1 if r['round']<=4 else 2 if r['round']<=9 else 3].append(r)
+    scores={dup:[{name:estimate(base,grouped[name,dup,i]) for name,base in bases.items()} for i in range(4)] for dup in ('首抓','追同名')}
+    return dict(auto=auto,skipped=skipped,conflicts=sorted(bad),scores=scores)
+
+def after_training(root):
+    data=core.load(root/'pick_history.json',dict(rev=0,rows=[]))
+    report=review(root,data['rows'])
+    scores=report['scores']
+    # Keep a reproducible snapshot inside this group without match names or frames.
+    summary={}
+    for dup,profiles in scores.items():
+        items=profiles[0]
+        summary[dup]=dict(total=len(items),ready=sum(x['overlap']>=5 for x in items.values()),
+                          changes=[dict(name=n,**x) for n,x in items.items() if x['delta']])
+    core.save(root/'card_scores.json',dict(format=1,scores=scores,manualRev=data['rev']))
+    return summary
+
 def handle(root,p):
     path=root/'pick_history.json'
     data=core.load(path,dict(rev=0,rows=[]))
     if p['cmd']=='cardload':
-        auto,skipped=extract(root)
-        return dict(data,auto=auto,skipped=skipped)
+        return dict(data,**review(root,data['rows']))
     t.check(p.get('rev')==data['rev'],'记录已变动，请刷新页面后再保存')
     rows=p['rows'];seen=set();ids={}
     t.check(type(rows)==list and len(rows)<=20000,'请分批记录')
@@ -46,9 +110,9 @@ def handle(root,p):
         t.check(set(r)=={'game','n','dup','round','split','take','won'},'记录字段无效')
         t.check(all(isinstance(r[k],str) and 0<len(r[k].strip())<=64 for k in ('game','n')) and type(r['round'])==int and 1<=r['round']<=15,'对局名或回合无效')
         t.check(r['dup'] in ['追同名','首抓'] and r['split'] in ['训练','验证'] and r['take'] in ['抓了','跳过'] and r['won'] in ['通关','未通关'],'对局值无效')
-        key=r['game'],r['n'],r['dup'];pair=r['split'],r['won']
+        key=r['game'].strip(),r['n'],r['dup'];pair=r['split'],r['won']
         t.check(key not in seen and ids.setdefault(key[0],pair)==pair,'重复或互相矛盾的对局')
         seen.add(key)
     new=dict(rev=data['rev']+1,rows=rows)
     core.save(path,new)
-    return dict(rev=new['rev'])
+    return dict(new,**review(root,rows))

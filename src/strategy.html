@@ -93,6 +93,14 @@ function report(s){
  (s.test?'画面判对 '+s.hits+'/'+s.test+'，其中 '+(s.test-s.visual)+' 条未识别\n总猜最常见动作可判对 '+s.base+'/'+s.test:'暂无独立验证样本')+
  '\n'+(s.ordered?'候选首选命中 '+s.correct+'/'+s.ordered+'，并列计未命中':'完整决策暂不足以验证')+
  '\n已记录的示范结局 · 通关 '+s.passed+' 局，未通关 '+s.lost+' 局':'请保存标注后训练本组。修改标注后需重新训练。';
+ if(s?.ratings){
+  $('report').textContent+='\n训练时关键卡评分 · 全阶段（相对基础分）';
+  for(const [kind,q] of Object.entries(s.ratings)){
+   const shifts=q.changes.slice().sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+   $('report').textContent+='\n'+kind+' · '+q.ready+'/'+q.total+' 张有足够对照，'+shifts.length+' 张调分'+(shifts.length?'　'+shifts.slice(0,4).map(x=>x.name+' '+x.base+'→'+x.score).join('　'):'');
+  }
+  $('report').textContent+='\n补全招募候选、实际选择及整局胜负后可重算。验证局不调分。'
+ }
  for(let r of s?.errors||[])button('errs','预测 '+r.pred+' → 实际 '+r.actual,()=>load(r.id,r.i))
 }
 async function load(sid,j=0){
@@ -117,7 +125,7 @@ click('meta',()=>store('tmeta',{match:$('match').value,split:$('split').value,re
 click('prev',()=>show(i-1));click('next',()=>show(i+1));click('move',()=>{let j=run.moves.find(x=>x>i);if(j===undefined)throw Error('后面没有已记录手势，可用时间轴选帧');show(j)});
 click('reuse',()=>{let r=doc.rows.filter(x=>x.i<i&&x.state).pop();if(!r)throw Error('本段前面还没有完整决策');if(leave()){clear(r.state);dirty=true;msg('已带入上一条，请核对本帧的资金、阵容和选项')}});
 $('id').onchange=wrap(()=>load($('id').value));$('seek').onchange=()=>show(+$('seek').value);
-click('train',async()=>{if(!run)throw Error('请先添加示范');checkMeta();if(dirty)throw Error('请先保存当前局面');msg('正在训练…');report(await api('tfit'));msg('本组训练完成。训练局上的试算不能计入验证成绩。')});
+click('train',async()=>{if(!run)throw Error('请先添加示范');checkMeta();if(dirty)throw Error('请先保存当前局面');msg('正在训练…');report(await api('tfit'));try{const ch=new BroadcastChannel('arkcoach-scores');ch.postMessage('refresh');ch.close()}catch{}msg('训练完成，关键卡已重新评分。请到“关键卡评分”查看分数和依据。')});
 click('visual',async()=>{let {visual:g}=await api('tpredict');$('out').textContent=(g.close?'画面近邻建议 · '+g.kind:'与已学画面相差较大，暂不判断')+'　误差 '+g.error+(doc.split==='训练'?'　训练局，可能命中原帧':'')});
 click('predict',async()=>{let {rank:r}=await api('tpredict',{state:state()});$('ranking').textContent=r.length?'偏好分数 · 非胜率\n'+r.map((a,n)=>(n+1)+'　'+a.key+'　'+a.score.toFixed(3)).join('\n'):'尚无可用权重，请在训练局标注不同候选的完整决策。'});
 click('export',async()=>{

@@ -122,6 +122,8 @@ def train(root):
             if clear and res[0]['key']==r['chosen']:stats['correct']+=1
             elif len(stats['errors'])<15:
                 stats['errors'].append(dict(id=r['id'],i=r['i'],actual=r['chosen'],pred=res[0]['key'] if clear else '并列'))
+    import cards
+    stats['ratings']=cards.after_training(root)
     stamp=fingerprint(root)
     vfile=root/'policy_visual.npz'
     tmp=root/'policy_visual.tmp'

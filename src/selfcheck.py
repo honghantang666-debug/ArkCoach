@@ -63,4 +63,18 @@ for row in data:
     assert len(acts)==3
     assert tactics.rank(weights,s,acts)[0]['key']==('招募 丙 2' if s['needs']=='治疗' else '招募 丁 2')
 print('通过 · 模拟候选排序、费用和需求变化')
+import cards
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    base=cards.base_scores()
+    assert len(base)==46
+    name=min(base,key=base.get)
+    picks=[dict(game='test'+str(i),n=name,dup='首抓',split='训练' if i<10 else '验证',
+                round=2,take='抓了' if i%10<5 else '跳过',won='通关' if 5<=i<15 else '未通关') for i in range(20)]
+    report=cards.handle(root,dict(cmd='cardsave',rows=picks,rev=0))
+    assert report['scores']['首抓'][0][name]['delta']==-4
+    assert report['scores']['追同名'][0][name]['delta']==0
+    assert cards.after_training(root)==cards.after_training(root)
+    assert not cards.estimate(85,picks[1:])['delta']
+    print('通过 · 关键卡重评、对照门槛和验证局隔离')
 print('自检完毕。此测试不验证国服客户端是否接受操作。')
