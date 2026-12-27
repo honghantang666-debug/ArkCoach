@@ -222,7 +222,11 @@ def dispatch(p):
     if cmd in ('waveinfo','waveplan'):
         import tactics
         if cmd=='waveinfo':return dict(waves=tactics.WAVES,checks=tactics.CHECKS)
-        return tactics.advise(p.get('round'),p.get('hp'),p.get('wave'))
+        return tactics.robust_plan(p.get('round'),p.get('hp'),p.get('wave'))
+    if cmd in ('roundload','roundnew','rounddel','roundplan','rounddrop'):
+        import tactics
+        if cfg['group']!=p.get('group'):raise ValueError('训练组已切换，请刷新')
+        return tactics.notebook(root(),p)
     if cmd in ('cardload','cardsave'):
         import cards
         if cfg['group']!=p.get('group'):raise ValueError('训练组已切换，请刷新')

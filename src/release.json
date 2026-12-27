@@ -1,15 +1,15 @@
 {
   "format": 1,
-  "version": "3.9.0",
+  "version": "3.10.0",
   "repo": "honghantang666-debug/ArkCoach",
   "files": {
     "cards.html": {
-      "bytes": 110821,
-      "sha256": "287179c3e4ac7336ae17e8d6cdab7bce051a4e11600b733290846ce9c107616a"
+      "bytes": 111427,
+      "sha256": "b72e6d6769a8fee0b54275616c345f3f1daff96902532b576160b768f07696b3"
     },
     "cards.py": {
-      "bytes": 6719,
-      "sha256": "45a9c8ecd72880948a1f76e91c6c7f03164e9df11f14bbb80870cd5ef006293d"
+      "bytes": 7152,
+      "sha256": "c05862e85a5551873263d1077beb6ec5a459ed9f1aa2111c1445b9f3ebe7ed0e"
     },
     "core.py": {
       "bytes": 12689,
@@ -20,28 +20,28 @@
       "sha256": "6da267881271822954c94d6f26946f519e871dcbfd2cd74dfadf2e1a325a41b3"
     },
     "index.html": {
-      "bytes": 27714,
-      "sha256": "8cd8c94c9d1466744e239d83ab2e64d2582e88b9a1d7cbf89b9f2baf475bfd37"
+      "bytes": 27720,
+      "sha256": "041052dad0d60855fc3875c920de893f734fcfeb4ab61a5975d1ecfbf5f7b67b"
     },
     "main.py": {
-      "bytes": 20017,
-      "sha256": "0ea744e33e3e3bf4ed0761193eea8d484cb9cfdd1fb492c58ef2c1553270e40c"
+      "bytes": 20253,
+      "sha256": "427ea21d0b2b6e7c8668104aa64c900fbcfb478d94d7199d3769ff82986b3475"
     },
     "review.html": {
       "bytes": 21832,
       "sha256": "11aea07c114417e0f8c5b2239018f04bc0c6c194a448c457820c9f1b6518ebb0"
     },
     "selfcheck.py": {
-      "bytes": 5938,
-      "sha256": "3ee62a8a70d21145edace989a13bdb90576f7fe00483942ef0a5e9cc866d2eb3"
+      "bytes": 7118,
+      "sha256": "68c0780bbd7ec1a78f72485ae9f588046b330d9b1cee4b4bec1321dbfc57e4ab"
     },
     "strategy.html": {
-      "bytes": 22373,
-      "sha256": "00531c305934640cc20a6f019c2614e600709dad8877531a679f0f5e319c58f2"
+      "bytes": 40878,
+      "sha256": "bbddd92bbe97ec182abca938378d8a60e3fba219a11800dc6d9a8bbeeef2f63e"
     },
     "tactics.py": {
-      "bytes": 23830,
-      "sha256": "a0115966c8d4a3674f3010852416f181cad8d824df933ab740942f09e65cc8eb"
+      "bytes": 26272,
+      "sha256": "ec6b68743931ec42e6b4c19d86fae5292ccf17c4606ab96240c2ce2d437851c1"
     },
     "updates.py": {
       "bytes": 11009,

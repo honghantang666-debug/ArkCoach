@@ -390,3 +390,53 @@ def handle(root,d,p):
             doc['rows'].append(row);doc['rows'].sort(key=lambda r:r['i'])
     core.save(fp,doc)
     return dict(doc=doc)
+
+# Separate notebook: observations and alternate plans never become imitation labels.
+def notebook(root,p):
+    path=root/'rounds.json'
+    db=core.load(path,dict(rev=0,entries=[]))
+    cmd=p['cmd']
+    if cmd=='roundload':return db
+    check(p.get('rev')==db['rev'],'记录已变动，请重新载入存档')
+    rows=db['entries']
+    def short(s,n=64):
+        check(isinstance(s,str) and len(s)<=n,'请缩短名称或备注')
+        return s.strip()
+    if cmd=='roundnew':
+        game=short(p.get('game'))
+        check(game,'请填写对局名，同一局沿用同一个名字')
+        rd=number(p.get('round'),15);hp=number(p.get('hp'))
+        check(hp>0 and len(rows)<1000,'请核对生命或另建训练组（每组最多 1000 个回合）')
+        check(not any(r['game']==game and r['round']==rd for r in rows),'该局这回合已有存档，请选择原存档添加方案')
+        wave=wave_state(p['wave'],rd)
+        rows.insert(0,dict(key=db['rev']+1,game=game,round=rd,hp=hp,wave=wave,
+                           context=short(p.get('context',''),600),plans=[]))
+    else:
+        row=next((x for x in rows if x['key']==p.get('key')),None)
+        check(row is not None,'请先选择回合存档')
+        if cmd=='rounddel':rows.remove(row)
+        elif cmd=='roundplan':
+            plans=row['plans']
+            w=wave_state(p['wave'],row['round'])
+            check(all(w[k]==row['wave'][k] for k in ('kind','name','threat')) and
+                  (p['round'],p['hp'])==(row['round'],row['hp']),'敌情、生命或回合已改变，请先恢复起点')
+            title=short(p['title'])
+            check(title and len(plans)<20 and not any(a['title']==title for a in plans),'请给方案起不同的名字，每回合最多 20 个')
+            plans.append(dict(title=title,wave=w))
+        elif cmd=='rounddrop':
+            i=number(p.get('index'),19)
+            check(i<len(row['plans']),'找不到此方案')
+            row['plans'].pop(i)
+        else:raise ValueError('不支持的存档操作')
+    db['rev']+=1
+    core.save(path,db)
+    return db
+
+def robust_plan(rd,hp,w):
+    plan=advise(rd,hp,w)
+    # Alternate estimates are sensitivity checks, not win probabilities.
+    variants=[]
+    for level in range(max(1,w['threat']-1),min(5,w['threat']+1)+1):
+        a=advise(rd,hp,dict(w,threat=level))
+        variants.append(dict(level=level,mode=a['mode']))
+    return dict(plan,variants=variants)

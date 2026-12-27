@@ -110,4 +110,25 @@ with tempfile.TemporaryDirectory() as tmp:
     assert cards.after_training(root)==cards.after_training(root)
     assert not cards.estimate(85,picks[1:])['delta']
     print('通过 · 全卡重评、对照门槛和验证局隔离')
-print('自检完毕。此测试不验证国服客户端是否接受操作。')
+with tempfile.TemporaryDirectory() as tmp:
+    import tactics as t
+    root=Path(tmp)
+    src=dict(round=4,hp=10,wave=dict(kind='常规',farm=3,guard=4,threat=3,farmFit=2,guardFit=2,gain='一般'))
+    origin=t.notebook(root,dict(cmd='roundnew',rev=0,game='A',**src))
+    alt=dict(src,wave=dict(src['wave'],farmFit=0))
+    change=dict(cmd='roundplan',key=origin['entries'][0]['key'],rev=1,title='换位',**alt)
+    saved=t.notebook(root,change)
+    assert saved['entries'][0]['wave']['farmFit']==2
+    assert saved['entries'][0]['plans'][0]['wave']['farmFit']==0
+    for invalid in (change,dict(change,rev=2,hp=8,title='错位')):
+        try:t.notebook(root,invalid)
+        except ValueError:pass
+        else:raise RuntimeError('无效方案未拒绝')
+    assert t.notebook(root,dict(cmd='roundload'))==saved
+    assert len(t.robust_plan(4,10,src['wave'])['variants'])==3
+    late=[dict(r,n='镜匠',round=12) for r in picks]
+    adjusted=cards.review(root,late)['scores']['首抓'][4]['镜匠']
+    assert adjusted[:9]==curve[:9] and adjusted[14]==curve[14]-4
+    assert not list(t.docs(root))
+    print('通过 · 回合恢复、分支隔离、冲突拒绝与分段重评')
+print('自检完毕。此测试不验证外部模拟器或游戏客户端。')

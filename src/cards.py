@@ -100,6 +100,11 @@ def review(root,manual):
             for m in profiles:
                 item=m[name]
                 item['byTurn']=[min(100,max(0,x+item['adjust'])) for x in values]
+    # Profile 4 is a stitched curve. Recompute per phase after fitting,
+    # never transfer late-game outcomes to opening decisions.
+    for profiles in scores.values():
+        profiles.append({name:[profiles[1 if i<4 else 2 if i<9 else 3][name]['byTurn'][i]
+                               for i in range(15)] for name in curves})
     return dict(auto=auto,skipped=skipped,conflicts=sorted(bad),scores=scores)
 
 def after_training(root):
@@ -110,9 +115,10 @@ def after_training(root):
     summary={}
     for dup,profiles in scores.items():
         items=profiles[0]
-        summary[dup]=dict(total=len(items),ready=sum(x['overlap']>=5 for x in items.values()),
+        by_phase=[sum(x['overlap']>=5 for x in m.values()) for m in profiles[1:4]]
+        summary[dup]=dict(byPhase=by_phase,total=len(items),ready=sum(x['overlap']>=5 for x in items.values()),
                           changes=[dict(name=n,**x) for n,x in items.items() if x['delta']])
-    core.save(root/'card_scores.json',dict(format=3,scores=scores,manualRev=data['rev']))
+    core.save(root/'card_scores.json',dict(format=4,scores=scores,manualRev=data['rev']))
     return summary
 
 def handle(root,p):

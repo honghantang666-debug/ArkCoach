@@ -29,7 +29,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:15px 0}#routes{margin-top:12
 #parts div:not(:first-child) progress{accent-color:#7893af}
 #info h2{overflow-wrap:anywhere}#info p{margin-top:5px}
 </style>
-<header><div><b>ARKCOACH　/　03.8</b><h1>终极模拟 · 全卡评分</h1><small>国服　规程 · 序列Ⅰ　/　四人联合　/　2026.12.23 调整后</small></div>
+<header><div><b>ARKCOACH　/　03.10</b><h1>终极模拟 · 全卡评分</h1><small>国服　规程 · 序列Ⅰ　/　四人联合　/　2026.12.23 调整后</small></div>
 <div class="row"><button id="csv">导出全部 220 张 CSV</button><button id="export">备份记录</button><button id="import">读入记录</button><input id="file" type="file" accept=".json" hidden></div></header>
 <div id="msg" role="status"></div>
 <section><div class="row"><b>选牌范围</b><select id="pool" aria-label="卡池"><option value="常规卡">常规卡 · 142</option><option value="">全部 · 220</option><option value="自选候选">自选候选 · 67</option><option value="系统原型">系统原型 · 9</option><option value="隐藏卡">隐藏卡 · 2</option></select>
@@ -39,7 +39,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:15px 0}#routes{margin-top:12
 <small>只评当前可招募、买得起的牌。选择用途可按该项基础分排名，左侧大号数字始终是综合抓取分。阶数与价格分开。正文中“／”依次表示基础和精锐。</small>
 </section>
 <section><div class="row" id="turnRow"><label for="turn"><b id="turnLabel">第 1 回合</b> · 当前抓取价值</label><input type="range" id="turn" min="1" max="15" step="1" value="1"><button id="mirrorJump">看镜匠</button></div>
-<div class="row"><b>对照样本</b><select id="dup" aria-label="持有状态"><option>首抓</option><option>追同名</option></select><select id="phase" aria-label="对照样本阶段"><option>全阶段</option><option>1–4 回合</option><option>5–9 回合</option><option>10–15 回合</option></select><button id="reloadScore">重新评分</button></div>
+<div class="row"><b>对照样本</b><select id="dup" aria-label="持有状态"><option>首抓</option><option>追同名</option></select><select id="phase" aria-label="对照样本阶段"><option>全阶段</option><option>1–4 回合</option><option>5–9 回合</option><option>10–15 回合</option><option selected>随回合分段</option></select><button id="reloadScore">重新评分</button></div>
 <div id="ranknote"></div><small>只用训练局调分，验证局单独显示。上方体系只筛选卡牌，分数使用当前训练组的对局。</small></section>
 <main><article><section><div class="row"><h3>抓取顺序</h3><small id="count"></small><select id="order" aria-label="排序"><option>综合分优先</option><option>低阶优先</option><option>按可比局数</option><option>涨幅优先</option><option>降幅优先</option><option>按基础分</option><option>低分优先</option></select></div><div id="list"></div></section></article>
 <aside><section id="detail"><div id="info"></div><div id="parts"></div><div id="timing" hidden><b>抓取价值随回合变化</b><div id="track"></div><small id="reason"></small></div><div id="learn"></div>
@@ -55,7 +55,7 @@ hr{border:0;border-top:1px solid var(--edge);margin:15px 0}#routes{margin-top:12
 <details open><summary>评分怎么来的，怎样检验是否值得抓？</summary>
 <p><b>抓取分衡量这一轮拿牌的价值。</b>即战力看上场后能否马上守住，经济看资金、刷新、装备和招募资源，叠层看新增、转化或放大层数，输出终端看阵容成型后的伤害能力，辅助看治疗、控制和增益。只评适用项。每回合取最高的一项作为基础分，避免重复计算同一份贡献。</p>
 <p>按国服 CN_20261223_V3_1_1 快照列出常规卡、隐藏卡、自选候选和系统原型。普通与精锐按同一张牌记录。自选与原型的定位是粗估。分项为人工策略初值，镜匠、星源、渡桥、慕斯沿用逐轮估分，其余以第 1、7、15 回合为基准，在中间回合线性插值并取整。后期输出按匹配阵容估计，未自动读取盟约层数、星级、场上空位或敌方属性。</p>
-<p>90 分以上优先考虑，75–89 分看阵容选，50–74 分按缺口补，低于 50 分通常跳过。低分只对应此时新抓，不能据此决定卖卡。回合基础分加所选样本的学习修正得到综合分，限制在 0–100。全阶段按分段对照汇总，选择指定阶段后整条曲线使用该段的修正。训练记录只含选择和结局，因此学习修正只调整综合分。</p>
+<p>90 分以上优先考虑，75–89 分看阵容选，50–74 分按缺口补，低于 50 分通常跳过。低分只对应此时新抓，不能据此决定卖卡。回合基础分加所选样本的学习修正得到综合分，限制在 0–100。默认随回合分段，前、中、后期各自学习，某段对照不足时保留该段基础分。全阶段按分段对照汇总，选择指定阶段后整条曲线使用该段的修正。训练记录只含选择和结局，因此学习修正只调整综合分。</p>
 <p>例如同一回合拿 6 人、场上 5 人带装备，基础风絮叠炎 12 层，基础涤火杰西卡叠维 10 层。若主动刷 4 次，已激活叙拉古且赶上首次主动刷新，基础复奏 3 层、基础安洁莉娜 8 层，合计 11 层。单看刷新次数不能算成 20 层。</p>
 <p>对局只比较记录中有该卡、买得起且已填结局的时点。首抓按场上与候补都没有该卡判断。每张卡、每种持有状态、每局只看最早的可负担选择。后来又买到仍算第一次跳过。跨片段同回合顺序冲突时剔除并提示。胜负或分组冲突的局不计入。页面先选首次机会再筛阶段，观察差值为抓取通关率减跳过通关率。同局片段请使用相同对局名。</p>
 <p>预先留出完整验证局。训练和验证两组各自都至少有 5 局抓、5 局跳过，且两组差值都至少 +10 个百分点，才标记“初步支持”。这是观察门槛，未做显著性或多卡校正，仍可能受队友、路线和资金影响。建议分版本、分阵容建训练组。手填记录优先于同名对局同卡同持有状态的自动提取。</p>
@@ -328,7 +328,7 @@ function logKey(r){return JSON.stringify([r.game.trim(),r.n,r.dup])}
 function logs(n){
  let mine=manual.filter(r=>r.n===n&&r.dup===$('dup').value),override=new Set(mine.map(logKey));
  let data=auto.filter(r=>r.n===n&&r.dup===$('dup').value&&!override.has(logKey(r))).concat(mine);
- return data.filter(r=>!$('phase').selectedIndex||$('phase').selectedIndex===(r.round<=4?1:r.round<=9?2:3))
+ return data.filter(r=>$('phase').selectedIndex===4||!$('phase').selectedIndex||$('phase').selectedIndex===(r.round<=4?1:r.round<=9?2:3))
 }
 function standaloneScore(base,records){
  const bins=[[0,0,0,0],[0,0,0,0],[0,0,0,0]];
@@ -369,9 +369,18 @@ function showTiming(a){
 }
 function updateRatings(){
  $('turnLabel').textContent='第 '+turn()+' 回合';
- const selected=scores?.[$('dup').value]?.[$('phase').selectedIndex];
+ const phase=$('phase').selectedIndex,autoPhase=phase===4;
+ const profiles=scores?.[$('dup').value],selected=profiles?.[autoPhase?turnPhase(turn()):phase];
  for(const a of all){
-  const m=selected?.[a.n]||standaloneScore(a.ref,logs(a.n).filter(x=>!conflicts.has(x.game.trim())));
+  let m=selected?.[a.n];
+  if(m&&autoPhase)m={...m,byTurn:profiles[4][a.n]};
+  if(!m){
+   const rows=logs(a.n).filter(x=>!conflicts.has(x.game.trim()));
+   if(autoPhase){
+    const stages=[1,2,3].map(s=>standaloneScore(a.ref,rows.filter(x=>turnPhase(x.round)===s)));
+    m={...stages[turnPhase(turn())-1],byTurn:a.curve.map((base,i)=>Math.min(100,Math.max(0,base+stages[turnPhase(i+1)-1].adjust)))}
+   }else m=standaloneScore(a.ref,rows);
+  }
   a.base=a.curve[turn()-1];
   a.r=Object.keys(a.dims).find(r=>at(a,r)===a.base);
   a.m=m;a.score=scoreAt(a,turn()-1);
@@ -456,7 +465,7 @@ $('reset').onclick=()=>{route='';$('pool').selectedIndex=0;for(let k of ['pact',
 for(let k of ['pact','role','order','query','tier','pool'])$(k).oninput=()=>render(true);
 $('pool').oninput=()=>{route='';$('tier').value='';render(true)};
 $('dup').onchange=()=>render();
-$('phase').onchange=()=>{let p=$('phase').selectedIndex;if(p&&turnPhase(turn())!==p)$('turn').value=[1,1,5,10][p];render()};
+$('phase').onchange=()=>{let p=$('phase').selectedIndex;if(p&&p<4&&turnPhase(turn())!==p)$('turn').value=[1,1,5,10][p];render()};
 $('turn').oninput=()=>render();
 $('mirrorJump').onclick=()=>{route='';$('pool').selectedIndex=0;for(const k of ['query','role','pact','tier'])$(k).value='';cur=all.find(a=>a.n==='镜匠');render();$('list').querySelector('.on')?.scrollIntoView?.({block:'nearest'})};
 $('val').oninput=compute;

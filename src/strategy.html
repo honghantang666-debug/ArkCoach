@@ -24,6 +24,12 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 #decision strong{display:block;font-size:18px;color:#88e6cd}#decision.urgent{background:#332822;border-color:#ffb184}
 #decision.urgent strong{color:#ffbe92}#decision div{margin:4px 0}#enemyText{display:block;margin-top:7px}
 @media(max-width:930px){.compare{grid-template-columns:1fr;gap:12px}}
+#retry hr{opacity:.75}#contextView,td{overflow-wrap:anywhere}.scroll,pre{overflow:auto}
+table{border-collapse:collapse;width:100%;margin:12px 0;text-align:left}
+th,td{padding:9px;min-width:90px;border-bottom:1px solid #334250}
+th{font-weight:500;color:#aabccc}tr:hover td{background:#1d3040}
+#variants tr:first-child td{background:#11202d}#variants button{max-width:225px;overflow-wrap:anywhere}
+#resultText,#sensitivity,pre{color:#94d9d0;padding:8px 0}pre{background:#101923;padding:12px}
 </style>
 <header><div><h1>终极模拟　/　决策训练</h1><small id="group"></small></div><div class="row"><button id="train" class="go">训练本组并验证</button><a id="cardLink" style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">全卡评分 ↗</a><button id="export">导出本组标注</button><button id="back">返回训练台</button></div></header>
 <div id="note" role="status">正在打开示范库…</div>
@@ -48,7 +54,7 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 <b>换上叠层阵的额外收益</b>
 <div class="pair"><label>后续收益<select id="gain"><option value="无">无</option><option selected>一般</option><option value="关键">跨关键门槛</option></select></label>
 <label>预计掉血（可空）<input type="number" id="loss" min="0" max="999" placeholder="未知"></label></div>
-<div id="decision" aria-live="polite"><strong id="mode"></strong><div id="why"></div><small id="margins"></small></div>
+<div id="decision" aria-live="polite"><strong id="mode"></strong><div id="why"></div><small id="margins"></small><div id="sensitivity"></div></div>
 </div>
 </div>
 <details><summary>怎么填？强度、余量和卖血条件</summary>
@@ -57,6 +63,31 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 <p>普通组按同半程的三类成员等权均值排名，生命、攻击除以间隔、防御、法抗的分位权重为 40%、30%、15%、15%。前后四分位预填 4 档和 2 档，中间为 3 档。领袖按第 14 / 15 回合预填 4 / 5 档，配置生命未按人数调整。数据来自国服 CN_20261223_V3_1_1。只做相对估计，未模拟技能、数量或实际掉血。</p>
 <p>完整标注时可在候选末尾加「叠层」「保血」等标签，重新训练后模型可结合敌情学习示范偏好。当前建议由规则给出，不执行游戏操作。</p></details>
 </div></section>
+<section id="retry" hidden>
+<div class="row"><h2 style="margin:0">回合存档</h2><small>仅还原上方试算输入，保存在本机当前训练组</small></div>
+<details><summary>从高效雅雅导入局面</summary><p>选择 sa state 或 sa turn 的 UTF-8 JSON 输出。读取回合、生命和局面摘要，只有单一敌人精确匹配才预填敌情。请勿选择连接凭据 api.json。</p><input type="file" id="stateFile" accept=".json" aria-label="选择局面快照"></details>
+<p>填好上方敌情和两阵战力，保存本轮起点。换人后改战力、机制应对和收益，添加方案。点击任一行即可重新决策。</p>
+<div class="row"><input id="gameName" aria-label="对局名" placeholder="对局名，例如 周一第 1 局" maxlength="64"><input id="context" style="flex:1;min-width:180px" maxlength="600" aria-label="局面备注" placeholder="可记资金、商店、阵容和层数"><button id="record" class="go">保存本轮起点</button></div>
+<hr style="border:0;border-top:1px solid #354250;margin:15px 0">
+<div class="row"><select id="records" aria-label="选择回合" style="max-width:65%"></select><button id="restore">恢复起点</button><button id="refreshBook">重新载入</button><button id="discard" class="danger">删除存档</button></div>
+<div id="compareBox" hidden>
+<p id="contextView"></p>
+<div class="row"><input id="variant" maxlength="64" placeholder="方案名，例如 上镜匠换下叠层位" aria-label="方案名" style="width:290px"><button id="addPlan">添加当前方案</button></div>
+<div class="scroll"><table><thead><tr><th>点击恢复</th><th>叠层阵余量</th><th>保血阵余量</th><th>预计掉血 · 叠层</th><th>收益</th><th>当前建议</th><th>敌强一档时</th><th></th></tr></thead><tbody id="variants"></tbody></table></div>
+</div>
+</section>
+<section id="external" hidden>
+<h2>离线对照　/　模拟与实战</h2>
+<p>选择网页版分支报告或 Stronghold AI 的 battle_calibration.jsonl。仅在当前页面计算，关闭即清除，不参与全卡评分。</p>
+<input type="file" id="logfile" accept=".json,.jsonl" aria-label="导入对照报告">
+<div id="resultText" role="status"></div><div class="scroll"><table id="comparison"></table></div>
+<details><summary>用网页版模拟器重试同一回合（实验）</summary>
+<p>需本机已有可运行的 sganggs/Stronghold-Protocol 源码版及 Node.js。把下方脚本保存到该项目根目录，在该目录打开终端，执行下方命令。独立运行，不连接浏览器中的对局。</p>
+<div class="row"><button id="runner">导出 ark-round.mjs</button><label>回合 <input type="number" id="simRound" value="3" min="1" max="13" style="width:66px"></label><label>种子 <input type="number" id="simSeed" min="1" max="4294967295" value="1" style="width:100px"></label>
+<select id="simSeats" aria-label="人数"><option value="solo">单人</option><option value="coop">四人</option></select><select id="simMode" aria-label="重试方式"><option value="ask">打完手选</option><option value="auto">自动遍历</option></select></div>
+<pre id="command"></pre>
+<p>第三期下半 · 终极 · 第 1–13 回合。先跑原 AI，再从相同开局重演至首席休整期，重选先买、刷新或升级，后续交还 AI。只比较该轮结果。将生成的 ark-R…json 文件选入上方即可查看。旧版本和不同分支可能不兼容。</p>
+</details></section>
 <main><article>
 <section><div class="row"><select id="id" aria-label="选择示范"></select><b id="time"></b></div>
 <img id="shot" alt="当前示范画面"><input type="range" id="seek" value="0" min="0" max="0" aria-label="示范时间">
@@ -86,6 +117,106 @@ input[type=range]{accent-color:#8ce2c2;width:100%;padding:0}input,textarea,selec
 <section><h2>按整局验证</h2><div id="report">尚未训练</div><div id="errs" class="row"></div>
 <p>画面模型只猜动作类别。候选模型按局面和可选项学习示范者的偏好。验证命中率表示模仿程度，不代表通关率。训练后点击错例可以回看。</p></section>
 </article></main>
+<script type="text/plain" id="scriptSource">// ArkCoach 3.10 · offline Stronghold-Protocol adapter. Place at the simulator root.
+// Usage: node ark-round.mjs ROUND SEED solo|coop [auto|ask]
+import { writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { getVersionData, setData } from './server/data.js';
+const [rd='3', sd='1', mode='solo', method='auto']=process.argv.slice(2);
+const round=Number(rd),seed=Number(sd),version='act3autochess@V3_1_1';
+if(!Number.isInteger(round)||round<1||round>13||!Number.isInteger(seed)||seed<1||seed>4294967295||
+   !['solo','coop'].includes(mode)||!['ask','auto'].includes(method))
+ throw Error('用法 node ark-round.mjs 回合(1–13) 正整数种子 solo或coop auto或ask');
+const data=setData(getVersionData(version));
+const bounds=await import('./shared/plugins/officialBounds.js');
+bounds.installOfficialBounds(bounds.officialBoundsOf(data));
+const {Match}=await import('./server/match/Match.js');
+const {VirtualScheduler}=await import('./server/match/scheduler.js');
+const {runMatch}=await import('./tools/ai/run-match.mjs');
+const seats=Array.from({length:mode==='coop'?4:1},(_,i)=>({
+ seat:i,playerId:'ai_'+i,name:'AI-'+i,isBot:true,connected:true
+}));
+const report={format:'ark-round-1',seed,round,mode,version,difficulty:'ABYSS',branches:[]};
+function stamp(m){
+ const rng=['Setup','Shop','Waves','Draft','Bots','Meta'].map(k=>m['rng'+k].state());
+ const state={rng,stage:m.stageId,pool:[...m.pool.entries],players:m.order.map(p=>[p.privateView(),p.layers])};
+ return createHash('sha256').update(JSON.stringify(state)).digest('hex');
+}
+function plans(p){
+ const shop=p.privateView().shop, options=[['AI 原计划',null],['先刷新',{t:'g.refresh'}],['先升级',{t:'g.levelUp'}]];
+ shop.slots.forEach((s,slot)=>{
+  if(!s||s.sold||s.price>p.funds)return;
+  const rec=s.kind==='chess'?p.gd.chess(s.id):p.gd.item(s.id);
+  options.push(['先买 '+(rec?.name||s.id)+' · '+s.price+' 金 #'+(slot+1),{t:'g.buy',slot}]);
+ });
+ return options;
+}
+async function trial(index){
+ const m=new Match({roomCode:'LAB1',mode,version,difficulty:'ABYSS',seed,data,
+  seats:structuredClone(seats),scheduler:new VirtualScheduler(),botStrategy:'legacy',
+  botStrategySeats:{},clientCombat:false,send:()=>true,broadcast:()=>{},onEnd:()=>{}});
+ let before,out,reason;
+ try{
+  const p=m.players.get('ai_0');
+  m.start();
+  await runMatch(m,()=>{
+   if(m.ended||m.round>round)return true;
+   if(m.round!==round)return false;
+   if(!before&&m.phase==='PREP'){
+    if(!p.alive||p.ready)throw Error('首席已淘汰或就绪，请改用更早回合或其他种子');
+    const hash=stamp(m);
+    if(index===0&&!report.start){
+     report.start=hash; report.hp=p.lp;report.funds=p.funds;
+     report.options=plans(p).map(x=>x[0]);
+    }
+    if(hash!==report.start)throw Error('重演的休整期起点不一致，已停止比较');
+    before={lost:p.stats.lpLost,leaks:p.stats.leaks,layers:{...p.layers}};
+    const [title,action]=plans(p)[index];
+    if(title!==report.options[index])throw Error('选项发生变化');
+    if(action){
+     const res=m._handleSeatIntent(p,action);
+     if(res.error){reason=res.error;return true}
+    }
+   }
+   if(before&&m.phase==='SETTLE'){
+    if(m.lastResults.get(p.playerId)?.synthetic||!m.lastResults.has(p.playerId))throw Error('缺少正常战斗结果');
+    const layers={};
+    for(const key of new Set([...Object.keys(p.layers),...Object.keys(before.layers)])){
+     const gain=(p.layers[key]||0)-(before.layers[key]||0);
+     if(gain)layers[key]=gain;
+    }
+    out={title:report.options[index],loss:p.stats.lpLost-before.lost,leaks:p.stats.leaks-before.leaks,
+     funds:p.funds,layers,unite:!!m.uniteResultView};
+    return true;
+   }
+   return false;
+  });
+  if(m.errorCount||m.simErrors||m.dispatcher.errors)throw Error('模拟器报告错误，结果作废');
+  if(reason){console.warn('跳过不可执行方案',report.options[index],reason);return}
+  if(!out)throw Error('未到达指定回合的常规结算，请换种子或选择更早回合');
+  report.branches.push(out);
+  console.log(out.title,'本席漏怪',out.leaks,'实际扣血',out.loss,'余款',out.funds,'层数变动',out.layers);
+ }finally{m.dispose()}
+}
+await trial(0);
+console.log('第',round,'回合起点 · 生命',report.hp,'资金',report.funds);
+report.options.forEach((v,i)=>console.log(i,v));
+if(method==='ask'){
+ const ui=createInterface({input:process.stdin,output:process.stdout});
+ try{
+  while(report.branches.length<report.options.length){
+   const s=(await ui.question('回到上述起点，改选序号，回车结束 > ')).trim();
+   if(!s)break;
+   const n=Number(s);
+   if(Number.isInteger(n)&&n>0&&n<report.options.length&&!report.branches.some(b=>b.title===report.options[n]))await trial(n);
+  }
+ }finally{ui.close()}
+}else for(let i=1;i<report.options.length;i++)await trial(i);
+const file='ark-R'+round+'-'+seed+'-'+randomUUID().slice(0,8)+'.json';
+writeFileSync(file,JSON.stringify(report,null,2),{flag:'wx'});
+console.log('已保存',file,'。只改变首个动作，后续由原 AI 继续。');
+</script>
 <script>
 const $=x=>document.getElementById(x),msg=x=>$('note').textContent=x;
 let group='',id='',i=0,run,doc,busy=false,dirty=false;
@@ -93,7 +224,7 @@ const kinds='招募 刷新 升级 冻结 解冻 部署 换位 撤回 就绪 选�
 const numbers={round:'回合',cash:'资金',hp:'目标生命',slots:'可部署空位',level:'调度中心等级',timer:'剩余秒数'};
 const fields=['team','bench','needs',...Object.keys(numbers)];
 const button=(box,text,fn)=>{let b=document.createElement('button');b.textContent=text;$(box).append(b);b.onclick=wrap(fn)};
-function wrap(fn){return async()=>{if(busy)return;busy=true;document.querySelector('main').inert=$('plan').inert=true;try{await fn()}catch(e){msg(e.message)}finally{busy=false;document.querySelector('main').inert=$('plan').inert=false}}}
+function wrap(fn){return async()=>{if(busy)return;busy=true;$('retry').inert=$('external').inert=document.querySelector('main').inert=$('plan').inert=true;try{await fn()}catch(e){msg(e.message)}finally{busy=false;$('retry').inert=$('external').inert=document.querySelector('main').inert=$('plan').inert=false}}}
 function click(key,fn){$(key).onclick=wrap(fn)}
 async function api(cmd,v={}){const res=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,group,id,i,...v})});let x=await res.json();if(x.error)throw Error(x.error);return x}
 for(let [k,l] of Object.entries(numbers)){let label=document.createElement('label');label.textContent=l;let input=document.createElement('input');input.type='number';input.min=0;input.id=k;label.append(input);(['round','hp'].includes(k)?$('basics'):$('nums')).append(label)}
@@ -141,7 +272,7 @@ function readWave(){
  return w
 }
 function showPlan(title,why='',extra=''){
- $('mode').textContent=title;$('why').textContent=why;$('margins').textContent=extra;
+ $('sensitivity').textContent='';$('mode').textContent=title;$('why').textContent=why;$('margins').textContent=extra;
  $('decision').className=title.includes('补缺口')||title.includes('保血')?'urgent':'';
 }
 function preview(){
@@ -158,6 +289,7 @@ function preview(){
    if(seq!==requestId)return;
    const [f,g]=p.margin.map(n=>n===-6?'缺解':(n>0?'+':'')+n);
    showPlan(p.mode,p.reason+(p.margin.includes(-6)?' '+p.check:''),'叠层阵余量 '+f+'　保血阵 '+g+'　建议至少 '+p.reserve+' 档')
+    $('sensitivity').textContent=p.variants.every(a=>a.mode===p.mode)?'敌方估计上下浮动一档，建议一致。':p.variants.map(a=>a.level+' 档 '+a.mode).join('  /  ');
   }catch(e){if(seq===requestId)showPlan('无法评估',e.message)}
  },90)
 }
@@ -214,8 +346,9 @@ function report(s){
  if(s?.ratings){
   $('report').textContent+='\n训练时全卡评分 · 全阶段（相对首回合基础分，回合分见手册）';
   for(const [kind,q] of Object.entries(s.ratings)){
+   if(q.byPhase)$('report').textContent+='\n'+kind+' · 分段可调分张数（前 / 中 / 后） '+q.byPhase.join(' / ');
    const shifts=q.changes.slice().sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
-   $('report').textContent+='\n'+kind+' · '+q.ready+'/'+q.total+' 张有足够对照，'+shifts.length+' 张调分'+(shifts.length?'　'+shifts.slice(0,4).map(x=>x.name+' '+x.base+'→'+x.score).join('　'):'');
+   $('report').textContent+='\n'+kind+' · 全阶段汇总 '+q.ready+'/'+q.total+' 张有足够对照，'+shifts.length+' 张调分'+(shifts.length?'　'+shifts.slice(0,4).map(x=>x.name+' '+x.base+'→'+x.score).join('　'):'');
   }
   $('report').textContent+='\n补全招募候选、实际选择及整局胜负后可重算。验证局不调分。'
  }
@@ -253,13 +386,163 @@ click('export',async()=>{
  msg('已请求保存 JSON。文件含手填的局面和标签，无截图、对局名、鼠标轨迹或视频。')
 });
 click('back',()=>{if(leave()){window.close();location.href='./'}});
+let book={rev:0,entries:[]},drawSeq=0;
+const currentEntry=()=>book.entries.find(r=>r.key===+$('records').value);
+function restorePlan(wave){
+ const r=currentEntry();if(!r)return;
+ $('round').value=r.round;$('hp').value=r.hp;$('gameName').value=r.game;$('context').value=r.context;
+ resetWave(wave||r.wave);$('variant').value='';dirty=false;
+ msg('已恢复 '+r.game+' 第 '+r.round+' 回合。修改后可另存方案。')
+}
+function rowAt(table,cols,head=false){
+ const tr=document.createElement('tr');
+ for(const c of cols){
+  const cell=document.createElement(head?'th':'td');
+  if(c instanceof Node)cell.append(c);else cell.textContent=c??'—';
+  tr.append(cell)
+ }
+ table.append(tr)
+}
+function control(s,fn){const b=document.createElement('button');b.textContent=s;b.onclick=wrap(fn);return b}
+async function drawBook(){
+ const seq=++drawSeq,r=currentEntry();
+ $('variants').replaceChildren();$('compareBox').hidden=!r;$('restore').disabled=$('discard').disabled=!r;
+ if(!r)return;
+ $('contextView').textContent=[r.hp+' 血',r.wave.name||r.wave.kind,r.wave.threat+' 档',r.context].filter(Boolean).join(' · ');
+ for(const [j,a] of [{title:'起点',wave:r.wave},...r.plans].entries()){
+  const p=await api('waveplan',{round:r.round,hp:r.hp,wave:a.wave});
+  if(seq!==drawSeq)return;
+  const hard=p.variants.find(x=>x.level===a.wave.threat+1);
+  rowAt($('variants'),[control(a.title,()=>restorePlan(a.wave)),...p.margin.map(v=>v===-6?'缺解':v),a.wave.loss,a.wave.gain,p.mode,hard?.mode,
+   j?control('移除',async()=>{if(confirm('移除方案「'+a.title+'」？'))await changeBook('rounddrop',{index:j-1})}):''])
+ }
+}
+async function changeBook(cmd,v={}){
+ const key=currentEntry()?.key;
+ book=await api(cmd,{key,rev:book.rev,...v});
+ $('records').replaceChildren(...book.entries.map(r=>new Option('R'+r.round+' · '+r.game,r.key)));
+ if(!book.entries.length)$('records').add(new Option('尚无回合存档',''));
+ if(cmd!=='roundnew'&&book.entries.some(x=>x.key===key))$('records').value=key;
+ await drawBook()
+}
+function roundInput(){return {wave:readWave(),round:+$('round').value,hp:+$('hp').value}}
+click('record',async()=>{
+ await changeBook('roundnew',{...roundInput(),game:$('gameName').value,context:$('context').value});
+ $('variant').value='';msg('本轮已保存。调整两套阵容的输入，再添加方案。')
+});
+click('addPlan',async()=>{
+ const r=currentEntry();
+ if(!r||$('gameName').value.trim()!==r.game||$('context').value.trim()!==r.context)throw Error('对局名或起点备注不同，请先恢复起点。');
+ await changeBook('roundplan',{...roundInput(),title:$('variant').value});
+ $('variant').value='';msg('已保存方案，起点保留。')
+});
+click('restore',()=>restorePlan());
+click('discard',async()=>{if(confirm('删除选中回合及其所有方案？')){await changeBook('rounddel');msg('已移除存档，上方输入仍可使用。')}});
+click('refreshBook',()=>changeBook('roundload'));
+$('records').onchange=wrap(async()=>{await drawBook();restorePlan()});
+function command(){
+ const r=$('simRound'),s=$('simSeed');
+ $('command').textContent=r.value&&s.value&&r.checkValidity()&&s.checkValidity()?
+  ['node ark-round.mjs',r.value,s.value,$('simSeats').value,$('simMode').value].join(' '):'请核对回合和种子'
+}
+for(const k of ['simRound','simSeed','simSeats','simMode'])$(k).oninput=command;
+command();
+$('runner').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('scriptSource').textContent],{type:'text/plain'}));
+ a.download='ark-round.mjs';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
+};
+function displayTrials(d){
+ if(d.format!=='ark-round-1'||!Array.isArray(d.branches)||!d.branches.length||d.branches.length>40||
+ !['solo','coop'].includes(d.mode)||!Number.isInteger(d.round)||d.round<1||d.round>13)throw Error('请导入有效的分支报告');
+ const t=$('comparison'),base=d.branches[0];
+ rowAt(t,['首个动作','本席漏怪','实际扣血','比原方案少扣','余款','层数变化（盟约 ID）','发生联防'],true);
+ for(const b of d.branches){
+  if(typeof b.title!=='string'||![b.loss,b.leaks,b.funds].every(Number.isFinite)||typeof b.unite!=='boolean')throw Error('方案数据不完整');
+  rowAt(t,[b.title,b.leaks,b.loss,base.loss-b.loss,b.funds,Object.entries(b.layers).map(([k,v])=>k+' '+(v>0?'+':'')+v).join(' · ')||'无',b.unite?'是':'否'])
+ }
+ $('resultText').textContent='模拟 · '+(d.mode==='solo'?'单人':'四人')+' · 第 '+d.round+' 回合 · 种子 '+d.seed+' · '+d.hp+' 血 / '+d.funds+' 金。单次结果不能推断通关率。'
+}
+function displayCalibration(raw){
+ const seen=new Set(),bins=Array.from({length:3},()=>[[],[]]);let skip=0;
+ for(const line of raw.split(/\r?\n/)){
+  if(!line.trim())continue;
+  let x;try{x=JSON.parse(line)}catch{skip++;continue}
+  const rd=x?.round_num,p=x?.prediction,a=x?.actual;
+  if(!Number.isInteger(rd)||rd<1||rd>15||!p||!a||typeof x.session_id!=='string'||!x.session_id||!Number.isInteger(x.match_epoch)||
+     (a.round_num!=null&&a.round_num!==rd)){skip++;continue}
+  const id=JSON.stringify([x.session_id,x.match_epoch,rd]);
+  if(seen.has(id)){skip++;continue}
+  const b=bins[rd<=4?0:rd<=9?1:2];let used=false;
+  for(const [j,k] of ['leaks','hp_loss'].entries()){
+   const v=p['expected_'+k];
+   if(Number.isFinite(v)&&v>=0&&v<=10000&&Number.isInteger(a[k])&&a[k]>=0&&a[k]<=10000){b[j].push(a[k]-v);used=true}
+  }
+  if(used)seen.add(id);else skip++
+ }
+ if(!seen.size)throw Error('未找到已配对的预测与实战结果，请核对文件。');
+ const t=$('comparison');rowAt(t,['回合','指标','有效样本','平均低估（负值为高估）','平均绝对误差'],true);
+ for(const [i,b] of bins.entries())for(const [j,arr] of b.entries()){
+  if(!arr.length)continue;
+  const mean=fn=>(arr.reduce((s,v)=>s+fn(v),0)/arr.length).toFixed(2);
+  rowAt(t,[['1–4','5–9','10–15'][i],j?'扣血':'漏怪',arr.length,mean(v=>v),mean(Math.abs)])
+ }
+ $('resultText').textContent='实战 · '+seen.size+' 个回合 · 跳过 '+skip+' 条重复或无效记录。缺失扣血不按 0 计算。'
+}
+$('logfile').onchange=wrap(async()=>{
+ const f=$('logfile').files[0];if(!f)return;
+ $('comparison').replaceChildren();$('resultText').textContent='';
+ try{
+  if(f.size>24*1024*1024)throw Error('文件超过 24 MB，请按对局分批导入。');
+  const text=await f.text();
+  if(/\.jsonl$/i.test(f.name))displayCalibration(text);else displayTrials(JSON.parse(text));
+ }catch(e){$('comparison').replaceChildren();$('resultText').textContent=e.message}
+ finally{$('logfile').value=''}
+});
+// Read only the allowlisted part of a StrongholdAssistant state/turn response.
+function fillState(doc){
+ const read=v=>v&&typeof v==='object'&&!Array.isArray(v)&&('value' in v||'Value' in v)?(v.value??v.Value):v;
+ const get=(o,k)=>read(o?.[k]??o?.[k[0].toUpperCase()+k.slice(1)]);
+ const state=get(doc,'state')??doc,round=get(state,'round'),hp=get(state,'hp');
+ if(!Number.isInteger(round)||round<1||round>15||!['money','units','shop','enemies'].some(k=>get(state,k)!=null))
+  throw Error('缺少有效回合或局面字段，请使用 state 或 turn 的 JSON 输出。');
+ const group=k=>Object.values(get(state,k)??{}).slice(0,40);
+ const name=o=>{const s=get(o,'name');return typeof s==='string'?s.slice(0,24):''};
+ const enemies=group('enemies').map(name).filter(Boolean);
+ const unit=group('units').map(u=>[get(u,'zone'),name(get(u,'operator'))||'?'].join(' '));
+ const shop=group('shop').filter(x=>get(x,'bought')!==true).map(x=>{
+  const n=name(get(x,'card'));return n?n+' 费用 '+(get(x,'price')??'?'):''
+ }).filter(Boolean);
+ const notes=['资金 '+(get(state,'money')??'?'),'等级 '+(get(state,'level')??'?'),'敌人 '+(enemies.join(' ')||'?'),
+  '阵容 '+(unit.join(' / ')||'?'),'商店 '+(shop.join(' ')||'?')].join(' · ');
+ if(!confirm('导入第 '+round+' 回合并清空上次试算？已保存的存档将保留。'))return;
+ $('round').value=round;$('hp').value=Number.isInteger(hp)&&hp>0&&hp<=999?hp:'';
+ $('context').value=notes.slice(0,600);$('variant').value='';$('gameName').value='';
+ resetWave();
+ const match=enemies.length===1&&Object.hasOwn(waveData.waves,enemies[0])&&waveData.waves[enemies[0]];
+ if(match&&(match[1]<=2||match[1]===round)){
+  $('kind').value=match[0];choicesForWave();$('enemy').value=enemies[0];$('threat').value=match[2]
+ }
+ preview();msg('已带入局面，请核对敌情和备注，补齐空项后保存。'+(notes.length>600?'备注仅保留前 600 字。':''))
+}
+$('stateFile').onchange=wrap(async()=>{
+ const file=$('stateFile').files[0];if(!file)return;
+ try{
+  if(file.size>1024*1024)throw Error('局面文件需小于 1 MB');
+  fillState(JSON.parse(await file.text()))
+ }finally{$('stateFile').value=''}
+});
+
 async function init(){
  let s=await api('status');group=s.config.group;$('group').textContent=group+' · 手工标注，模型不会点击游戏';
  setupWave(await api('waveinfo'));
  if(location.hash==='#plan'){
   document.querySelector('main').hidden=true;$('train').hidden=$('export').hidden=true;
   $('useWave').parentElement.hidden=true;
-  msg('快速试算 · 手动填写预告和阵容，结果仅本次可见。若要随示范保存，请打开「决策训练」。');
+  $('retry').hidden=$('external').hidden=false;
+  document.querySelector('h1').textContent='回合试算与重试';
+  $('group').textContent=group+' · 本机独立存档';
+  await changeBook('roundload');
+  msg('可直接试算，也可从下方存档恢复输入。切换存档会替换当前输入。');
   return
  }
  let lib=(await api('list')).runs;
