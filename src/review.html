@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArkCoach · 四人终极模拟</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f3;color:#162b31;font:15px/1.55 system-ui,'Microsoft YaHei',sans-serif}
+header{background:#122e32;color:white}main,.wrap{max-width:1180px;margin:auto;padding:24px clamp(14px,3vw,40px)}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}
+h1{margin:10px 0 4px;line-height:1.35;font-size:clamp(24px,4vw,36px)}h2{font-size:18px;margin:0 0 12px}p{margin:8px 0}strong{font-size:26px;letter-spacing:-.5px}
+header p{color:#bccecc}header b{font:700 16px monospace;letter-spacing:2px;color:#98eed5}
+button,input,select,.btn{font:inherit;border:1px solid #cddad8;border-radius:7px;color:inherit;padding:8px 12px;background:#fff;min-width:0}button,.btn{cursor:pointer;display:inline-block}button:hover,.btn:hover{border-color:#14856c}
+.primary,.active{background:#116652;color:white;border-color:#116652}header button{background:#26464a;border-color:#456064;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:white;border:1px solid #dce4e0;border-radius:12px;padding:20px;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+small,.muted,label{color:#536865;font-size:13px}.bar{height:7px;border-radius:7px;background:#edf1f0;overflow:hidden;margin:8px 0}.fill{height:100%;background:#149173}
+nav{margin-bottom:12px}a{color:#086851;text-underline-offset:3px}.warm{color:#a04822;background:#fff4e6}.badge{padding:4px 8px;border-radius:6px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:12px 8px;border-bottom:1px solid #e1ebe6;text-align:left;white-space:nowrap}td:last-child{white-space:normal;min-width:235px}
+th{color:#57726b;background:#f4f8f6}td button{padding:4px 8px}tr:hover{background:#f5faf7}.scroll{overflow:auto}fieldset{border:0;padding:0;margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}label input,label select{width:100%;display:block;margin:3px 0;color:#162b31}
+video,img{width:100%;max-height:420px;background:#102329;object-fit:contain;border-radius:8px}
+.output{padding:12px;background:#e4f6ef;border-radius:8px;margin:12px 0;color:#0b5846}details{margin-top:14px}summary{cursor:pointer}#msg{position:sticky;top:0;z-index:3;background:#ffebca;padding:10px;color:#59330d}#msg:empty,[hidden]{display:none!important}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.panel{padding:12px}.metrics{gap:6px}.metrics .panel{padding:9px}.metrics strong{font-size:21px}.metrics small{font-size:12px}button,.btn{font-size:13px}}
+</style>
+<header><div class="wrap"><div class="flex between"><b>ARKCOACH　/　02</b><span>卫戍协议 · 联合模拟 · 终极 · 4 人</span></div>
+<h1>休整期，什么时候就绪？</h1>
+<p>从商店展开且尚未就绪的画面出发，预测约 15 秒后玩家是否已就绪。只用于离线复盘。</p>
+</div></header>
+<main><nav class="flex"><button id="overview" class="active">训练结果</button><button id="edit">局面试算与标注</button><button id="dump">导出数据和权重</button><label class="btn">恢复数据<input id="load" type="file" accept=".json" hidden></label></nav>
+<div id="msg" role="status"></div>
+<section id="dashboard">
+<div class="flex between"><span class="muted" id="count"></span><button id="swap">交换训练局与验证局</button></div>
+<div class="metrics" id="metrics"></div>
+<div class="panel"><div class="flex between"><h2>逐条核对</h2><select id="filter"><option value="test">验证样本</option><option value="miss">只看验证错误</option><option value="train">训练样本</option><option value="all">所有样本</option></select></div>
+<div class="scroll"><table><thead><tr><th>对局 / 时间</th><th>回合</th><th>资金</th><th>空位</th><th>候补</th><th>预测</th><th>实测</th><th>查阅</th><th>前后画面变化</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="muted">点时间跳转至 B 站相应片段。点“试算”可改变输入。训练行不计入验证分数。</p></div>
+<div class="grid" style="margin-top:16px"><div class="panel"><h2>同样零资金，接下来的选择不同</h2>
+<p>主局第 4 回合还空 1 位，画面中没有明显候补干员，随后已就绪。第 5 回合还有 2 位和可见候补，随后空位归零，玩家仍在调整。</p>
+<p>第 12 回合也已满员，但商店按钮从“冻结”变成了“解冻”。这几段说明只看资金会遗漏后续操作。</p></div>
+<div class="panel"><h2>这些数字能说明什么</h2><p>两局来自同一作者，时间点由人工挑选；同一回合内样本相关。没有足够证据判断玩家水平、通关概率或最佳操作。</p>
+<p>切换训练与验证后，比较同一批输入下的误报和漏报。新增数据请保留整局作为验证。</p>
+<details><summary>查看模型输入和权重</summary><pre id="weights"></pre></details></div></div>
+</section>
+<section id="editor" hidden><div class="grid">
+<div class="panel"><h2>① 记录操作前的局面</h2>
+<p class="muted">可直接输入数值，也可以载入本地视频或 ArkCoach 采集的一局目录。手动读数，画面不会上传。浏览器选择本地文件夹时可能显示“上传”，页面仅在本机读取图片和时间索引。</p>
+<div class="flex"><label class="btn">选视频<input hidden type="file" id="mp4" accept="video/*"></label><label class="btn">选一局目录<input hidden type="file" id="dir" webkitdirectory multiple></label></div>
+<video id="vid" hidden controls muted playsinline></video><div id="images" hidden><img id="pic" alt="本地录制画面"><input id="slider" type="range" min="0" style="width:100%"><span id="clock"></span></div>
+<div class="flex" style="margin:10px 0"><button id="stamp">用当前时间</button><button id="skip">跳至复核点</button></div>
+<label>对局 ID，同一局始终用相同名字<input id="id" maxlength="50" placeholder="如 my_run_01"></label>
+<fieldset><label>分组<select id="split"><option value="train">训练</option><option value="test">验证</option></select></label><label>起始视频秒数<input type="number" id="sec" min="0" step="0.1"></label></fieldset>
+<p class="muted">先暂停在休整期商店打开、自己尚未就绪的画面，点“用当前时间”，录入右侧数值。再点“跳至复核点”，核对同一回合约 15 秒后的画面。若过场、切视角或看不清状态，跳过。</p>
+</div>
+<div class="panel"><h2>② 试算与验证</h2>
+<fieldset>
+<label>回合<input type="number" id="round" min="1" max="15"></label><label>目标生命<input type="number" id="hp" min="1"></label>
+<label>休整剩余秒数<input type="number" id="timer" min="1"></label><label>资金<input type="number" id="cash" min="0"></label>
+<label>剩余部署位<input type="number" id="slots" min="0"></label><label>可见候补干员<select id="bench"><option value="0">无</option><option value="1">有</option></select></label></fieldset>
+<div class="output" id="out"></div><p class="muted">预测的是未来画面。分数未校准，0.5 为分类阈值。桌面工具不会替你点击。</p>
+<fieldset><label>复核视频秒数<input id="check" type="number" min="0" step="0.1"></label><label>复核时实际状态<select id="ready"><option value="">待核对</option><option value="1">已就绪</option><option value="0">尚未就绪</option></select></label></fieldset>
+<label>观察记录<input id="note" maxlength="160" placeholder="例如补满部署位，仍在调整"></label>
+<div class="flex" style="margin-top:14px"><button id="save" class="primary">加入样本并重训</button><button id="blank">清空表单</button></div>
+<p class="muted">仅加入同版本四人终极模拟。页面刷新前请导出，原始 11 条样本只读。</p>
+</div></div></section>
+<p class="muted">本地运行 · 规程序列 I · 12 月 23 日更新后样本 · A 为炎维，B 为谢叙 · 时间取播放器近似值</p>
+</main>
+<script>
+// Deterministic L2-regularized, class-balanced binary logistic regression.
+// Features are all observed BEFORE the check. Neither outcome nor elapsed gap is a feature.
+const fields=['id','split','sec','check','round','hp','timer','cash','slots','bench','ready','note'];
+const features=['截距','资金为零','尚有空位','可见候补','剩余秒数 / 100','回合 / 15','目标生命 / 20'];
+function vector(r){return [1,+(r.cash===0),+(r.slots>0),+r.bench,r.timer/100,r.round/15,r.hp/20]}
+function prob(w,r){return 1/(1+Math.exp(-vector(r).reduce((v,x,i)=>v+x*w[i],0)))}
+function fit(train){
+ const n=train.length, pos=train.reduce((v,r)=>v+r.ready,0);
+ if(!pos||pos===n)throw Error('训练集需同时有就绪和未就绪样本');
+ const samples=train.map(r=>[vector(r),r.ready,0.5/(r.ready?pos:n-pos)]);
+ let w=features.map(()=>0);
+ for(let k=0;k<420;k++){
+  const g=w.map((x,i)=>i?0.15*x:0);
+  for(const [x,y,s] of samples){
+   let z=0;for(let j=0;j<x.length;j++)z+=w[j]*x[j];
+   const grad=(1/(1+Math.exp(-z))-y)*s;
+   for(let j=0;j<x.length;j++)g[j]+=grad*x[j]
+  }
+  w=w.map((v,j)=>v-.6*g[j])
+ }
+ return w
+}
+function metric(rows,decide){
+ let tp=0,tn=0,fp=0,fn=0;
+ for(const r of rows){if(decide(r)){if(r.ready)tp++;else fp++}else{if(r.ready)fn++;else tn++}}
+ return {correct:tp+tn,total:rows.length,tp,tn,fp,fn}
+}
+function validate(rows){
+ const ids=new Map(), stamps=new Set();
+ for(const r of rows){
+  if(typeof r.id!=='string'||!/^[-a-zA-Z0-9_一-鿿]{1,50}$/.test(r.id)||!['train','test'].includes(r.split))throw Error('请用中英文、数字、短横线或下划线命名对局');
+  if(ids.has(r.id)&&ids.get(r.id)!==r.split)throw Error('同一局不能同时用于训练和验证');
+  ids.set(r.id,r.split);
+  if(stamps.has(r.id+'@'+r.sec))throw Error('此时间已有记录');
+  stamps.add(r.id+'@'+r.sec);
+  if(![r.sec,r.check].every(Number.isFinite)||r.sec<0||r.check-r.sec<11-1e-6||r.check-r.sec>19+1e-6)throw Error('两张画面需相隔 11 到 19 秒');
+  for(const [k,lo,hi] of [['timer',1,180],['round',1,15],['hp',1,200],['cash',0,999],['slots',0,99],['bench',0,1],['ready',0,1]]){
+   if(!Number.isInteger(r[k])||r[k]<lo||r[k]>hi)throw Error('请检查 '+k+' 数值')
+  }
+ }
+ return rows
+}
+function trainModel(rows){
+ validate(rows);
+ const train=rows.filter(x=>x.split==='train'),test=rows.filter(x=>x.split==='test'), weights=fit(train);
+ return {features,weights,training:train.length,trainingGames:[...new Set(train.map(r=>r.id))],validationGames:[...new Set(test.map(r=>r.id))],
+ model:metric(test,r=>prob(weights,r)>=.5),zeroCash:metric(test,r=>r.cash===0),alwaysWait:metric(test,()=>false),
+ validation:test.map(r=>({id:r.id,sec:r.sec,check:r.check,score:prob(weights,r),truth:r.ready}))}
+}
+if(typeof module!=='undefined')module.exports={fields,fit,prob,validate,trainModel,metric,vector};
+
+const seed=[{"id":"BV18XUQzBEDA","split":"train","sec":435.6,"check":449.8,"round":4,"hp":20,"timer":65,"cash":0,"slots":1,"bench":0,"ready":1,"note":"07:20 已见就绪，复核时仍空 1 位"},{"id":"BV18XUQzBEDA","split":"train","sec":582,"check":597.7,"round":5,"hp":17,"timer":56,"cash":0,"slots":2,"bench":1,"ready":0,"note":"候补区有两名干员，随后空位从 2 减到 0"},{"id":"BV18XUQzBEDA","split":"train","sec":597.7,"check":613.7,"round":5,"hp":17,"timer":41,"cash":0,"slots":0,"bench":0,"ready":0,"note":"空位已满，后续画面出现操作提示，仍未就绪"},{"id":"BV18XUQzBEDA","split":"train","sec":745.4,"check":764.3,"round":6,"hp":17,"timer":85,"cash":9,"slots":0,"bench":0,"ready":0,"note":"资金 9 降至 0，调度中心由 III 变为 IV"},{"id":"BV18XUQzBEDA","split":"train","sec":764.3,"check":780.3,"round":6,"hp":17,"timer":66,"cash":0,"slots":0,"bench":1,"ready":1,"note":"随后就绪，仍可见候补角色"},{"id":"BV18XUQzBEDA","split":"train","sec":2493.1,"check":2505.1,"round":12,"hp":6,"timer":13,"cash":0,"slots":0,"bench":1,"ready":0,"note":"按钮从冻结变为解冻，观察终点未就绪"},{"id":"BV1H3UXzxEuh","split":"test","sec":449.4,"check":462.5,"round":4,"hp":20,"timer":75,"cash":3,"slots":3,"bench":0,"ready":0,"note":"复核时正在调整道具，仍未就绪"},{"id":"BV1H3UXzxEuh","split":"test","sec":472.6,"check":488.1,"round":4,"hp":20,"timer":51,"cash":0,"slots":4,"bench":0,"ready":1,"note":"就绪时仍有 4 个空位"},{"id":"BV1H3UXzxEuh","split":"test","sec":627.3,"check":642.2,"round":5,"hp":18,"timer":77,"cash":11,"slots":4,"bench":0,"ready":0,"note":"资金从 11 减至 1，候补区出现三名干员"},{"id":"BV1H3UXzxEuh","split":"test","sec":642.2,"check":657.5,"round":5,"hp":18,"timer":62,"cash":1,"slots":4,"bench":1,"ready":0,"note":"后续画面显示干员拖动范围，未就绪"},{"id":"BV1H3UXzxEuh","split":"test","sec":680.9,"check":694.7,"round":5,"hp":18,"timer":23,"cash":0,"slots":0,"bench":0,"ready":1,"note":"11:32 尚未就绪，11:35 已就绪"}],initial={
+  "features": [
+    "截距",
+    "资金为零",
+    "尚有空位",
+    "可见候补",
+    "剩余秒数 / 100",
+    "回合 / 15",
+    "目标生命 / 20"
+  ],
+  "weights": [
+    -0.7301700902023234,
+    0.3477187316610982,
+    0.25155499030903644,
+    0.029851248564685247,
+    0.25333232014214546,
+    -0.17409962155871245,
+    0.29467435118756086
+  ],
+  "training": 6,
+  "trainingGames": [
+    "BV18XUQzBEDA"
+  ],
+  "validationGames": [
+    "BV1H3UXzxEuh"
+  ],
+  "model": {
+    "correct": 4,
+    "total": 5,
+    "tp": 1,
+    "tn": 3,
+    "fp": 0,
+    "fn": 1
+  },
+  "zeroCash": {
+    "correct": 5,
+    "total": 5,
+    "tp": 2,
+    "tn": 3,
+    "fp": 0,
+    "fn": 0
+  },
+  "alwaysWait": {
+    "correct": 3,
+    "total": 5,
+    "tp": 0,
+    "tn": 3,
+    "fp": 0,
+    "fn": 2
+  },
+  "validation": [
+    {
+      "id": "BV1H3UXzxEuh",
+      "sec": 449.4,
+      "check": 462.5,
+      "score": 0.48990935167018296,
+      "truth": 0
+    },
+    {
+      "id": "BV1H3UXzxEuh",
+      "sec": 472.6,
+      "check": 488.1,
+      "score": 0.5613273786839268,
+      "truth": 1
+    },
+    {
+      "id": "BV1H3UXzxEuh",
+      "sec": 627.3,
+      "check": 642.2,
+      "score": 0.4809154000250688,
+      "truth": 0
+    },
+    {
+      "id": "BV1H3UXzxEuh",
+      "sec": 642.2,
+      "check": 657.5,
+      "score": 0.4788815456039872,
+      "truth": 0
+    },
+    {
+      "id": "BV1H3UXzxEuh",
+      "sec": 680.9,
+      "check": 694.7,
+      "score": 0.4707805268932668,
+      "truth": 1
+    }
+  ],
+  "reverse": {
+    "correct": 3,
+    "total": 6,
+    "tp": 2,
+    "tn": 1,
+    "fp": 3,
+    "fn": 0
+  },
+  "reverseZero": {
+    "correct": 3,
+    "total": 6,
+    "tp": 2,
+    "tn": 1,
+    "fp": 3,
+    "fn": 0
+  }
+};
+let data=seed.map(x=>({...x})),model=initial,files=[],times=[],pointer='',dirty=false;
+const $=s=>document.getElementById(s),show=s=>$('msg').textContent=s;
+const format=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+const title=b=>b?'已就绪':'未就绪';
+function render(){
+ $('count').textContent=model.training+' 条训练 · '+model.model.total+' 条验证 · '+new Set(data.map(r=>r.id)).size+' 局 · 复核间隔 11–19 秒';
+ $('metrics').replaceChildren();
+ for(const [label,k] of [['模型','model'],['零资金即就绪','zeroCash'],['始终未就绪','alwaysWait']]){
+  const m=model[k],p=document.createElement('div');p.className='panel';
+  p.innerHTML='<div>'+label+'</div><strong>'+m.correct+' / '+m.total+'</strong><div class="bar"><div class="fill" style="width:'+100*m.correct/Math.max(m.total,1)+'%"></div></div><small>误报 '+m.fp+' · 漏报 '+m.fn+'</small>';
+  $('metrics').appendChild(p)
+ }
+ $('weights').textContent=features.map((f,i)=>f+'   '+model.weights[i].toFixed(4)).join('\n');
+ const tb=$('rows');tb.replaceChildren();
+ data.forEach((r,i)=>{
+  let pred=+(prob(model.weights,r)>=.5),wrong=pred!==r.ready,f=$('filter').value;
+  if(f==='miss'?(r.split!=='test'||!wrong):f!=='all'&&f!==r.split)return;
+  let row=tb.insertRow();
+  const c=row.insertCell(),b=seed.find(x=>x.id===r.id),link=document.createElement(b?'a':'span');
+  if(b){link.href='https://www.bilibili.com/video/'+r.id+'/?t='+Math.floor(r.sec);link.target='_blank';link.rel='noreferrer'}
+  link.textContent=(b?(b.id===seed[0].id?'A':'B'):r.id)+' '+format(r.sec);c.append(link);c.appendChild(document.createElement('br'));let timespan=document.createElement('small');timespan.textContent='→ '+format(r.check);c.appendChild(timespan);c.title=r.id+' · '+r.sec+' → '+r.check;
+  for(let v of [r.round,r.cash,r.slots,r.bench?'有':'无',title(pred),title(r.ready)])row.insertCell().textContent=v;
+  if(wrong)row.cells[5].className='warm';
+  let ops=row.insertCell(),btn=document.createElement('button');btn.textContent='试算';btn.onclick=()=>{fill(r);tab(true)};ops.append(btn);
+  if(i>=seed.length){let del=document.createElement('button');del.textContent='移除';del.onclick=()=>{if(confirm('移除本条自录样本？'))update(data.filter((_,j)=>i!==j))};ops.append(del)}
+  row.insertCell().textContent=r.note
+ });
+ if(!tb.rows.length){let c=tb.insertRow().insertCell();c.colSpan=9;c.textContent='这个筛选条件下没有样本。'}
+}
+function tab(edit){$('editor').hidden=!edit;$('dashboard').hidden=edit;$('edit').className=edit?'active':'';$('overview').className=edit?'':'active';show('');calc()}
+function fill(r){for(const f of fields)$(f).value=r[f]??'';calc()}
+function take(){return Object.fromEntries(fields.map((k,i)=>[k,i>1&&i<11?($(k).value===''?NaN:Number($(k).value)):$(k).value.trim()]))}
+function calc(){let r=take();try{validate([{...r,id:'tmp',sec:0,check:15,ready:0}]);let p=prob(model.weights,r);$('out').textContent='模型预测　'+title(p>=.5)+'　·　得分 '+p.toFixed(3)+'　 |　零资金规则　'+title(r.cash===0)}catch(e){$('out').textContent='请填完整局面数值。'}}
+function update(next){try{let fitted=trainModel(next);if(!fitted.model.total)throw Error('请至少保留一局验证');model=fitted;data=next;dirty=true;render();calc();return true}catch(e){show(e.message);return false}}
+$('editor').oninput=calc;$('filter').onchange=render;$('edit').onclick=()=>tab(true);$('overview').onclick=()=>tab(false);
+$('swap').onclick=()=>{if(update(data.map(r=>({...r,split:r.split==='train'?'test':'train'}))))show('分组已互换，已按整局重新训练。')};
+$('blank').onclick=()=>fill({split:'train',bench:0});
+$('save').onclick=()=>{let r=take();if(!r.id)return show('请填写本局 ID');if(seed.some(x=>x.id===r.id))return show('请给自己的新对局命名，不要使用内置录像的 ID。');
+ if(update([...data,r])){show('已加入并重训。退出前请导出数据和权重。');$('ready').value='';$('note').value=''}};
+$('dump').onclick=()=>{let a=document.createElement('a');a.download='ArkCoach_session.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({rows:data,model},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);dirty=false};
+$('load').onchange=async e=>{try{
+ let rows=JSON.parse(await e.target.files[0].text()).rows;
+ if(!Array.isArray(rows)||rows.length<seed.length||rows.length>5000)throw Error('请选择本工具导出的会话文件');
+ for(let i=0;i<seed.length;i++){if(fields.some(f=>f!=='split'&&rows[i][f]!==seed[i][f]))throw Error('基础样本有变化')}
+ if(rows.some(r=>typeof r.note!=='string'||r.note.length>160))throw Error('观察记录格式不正确');
+ if(rows.slice(seed.length).some(x=>seed.some(r=>r.id===x.id)))throw Error('内置局号冲突');
+ if(dirty&&!confirm('当前更改未导出，确定替换？'))return;
+ if(update(rows)){dirty=false;show('已从样本重建模型。')}
+ }catch(e){show(e.message)}};
+function revoke(){if(pointer)URL.revokeObjectURL(pointer)}
+function display(){revoke();let i=+$('slider').value;pointer=URL.createObjectURL(files[i]);$('pic').src=pointer;$('clock').textContent=times[i].toFixed(2)+' 秒'}
+$('slider').oninput=display;
+$('mp4').onchange=e=>{let f=e.target.files[0];if(!f)return;revoke();pointer=URL.createObjectURL(f);$('vid').src=pointer;$('vid').hidden=false;$('images').hidden=true;fill({split:'train',bench:0});show('')};
+$('dir').onchange=async e=>{try{let list=[...e.target.files],logs=list.filter(f=>f.name==='frames.jsonl');if(logs.length!==1)throw Error('请选择单局目录，需包含一份 frames.jsonl');
+ const index=new Map(list.filter(f=>f.name.endsWith('.jpg')).map(f=>[f.name,f]));
+ let frames=(await logs[0].text()).trim().split(/\r?\n/).map(s=>JSON.parse(s)).filter(a=>index.has(a.file.split('/').pop()));
+ if(!frames.length)throw Error('未找到对应 JPEG');
+ files=frames.map(a=>index.get(a.file.split('/').pop()));times=frames.map(a=>a.t);$('vid').pause();$('vid').hidden=true;$('images').hidden=false;$('slider').max=times.length-1;$('slider').value=0;display();fill({id:logs[0].webkitRelativePath.split('/')[0],split:'train',bench:0});show('')
+ }catch(e){show(e.message)}};
+$('stamp').onclick=()=>{let t=$('vid').hidden?times[+$('slider').value]:$('vid').currentTime;if(!Number.isFinite(t))return show('请先选择本地视频或单局目录');$('vid').pause();$('sec').value=t.toFixed(1);$('check').value=(t+15).toFixed(1);$('ready').value='';show('')};
+$('skip').onclick=()=>{let t=take().check;if(!Number.isFinite(t))return show('请先选择起点');
+ if(!$('vid').hidden){if(t>$('vid').duration)return show('已超出视频末尾');$('vid').pause();$('vid').currentTime=t}
+ else {let i=times.findIndex(v=>v>=t);if(i<0)return show('未找到复核画面');$('slider').value=i;display();$('check').value=times[i].toFixed(1)}show('')};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+render();fill(seed[0]);
+</script></html>

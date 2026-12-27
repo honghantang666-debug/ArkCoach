@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "version": "3.5.0",
+  "repo": "honghantang666-debug/ArkCoach",
+  "files": {
+    "cards.html": {
+      "bytes": 33937,
+      "sha256": "f7be9505e377d9b315c3865ae8bc942b86612aab3edeba835adfe665162ca2ad"
+    },
+    "cards.py": {
+      "bytes": 2895,
+      "sha256": "a01b816b15a16bc7595d535df297c2dfa14497bc5c249d6325b89490677d7d73"
+    },
+    "core.py": {
+      "bytes": 12689,
+      "sha256": "e3eb7e4922ed255dfd223683390339c7f12621551a5f0b2e326d49bd1ce85f72"
+    },
+    "desktop.py": {
+      "bytes": 8769,
+      "sha256": "6da267881271822954c94d6f26946f519e871dcbfd2cd74dfadf2e1a325a41b3"
+    },
+    "index.html": {
+      "bytes": 27484,
+      "sha256": "be4cf5e5ec88ff7e67590a16eea295390b41bcfeb697e43dcbf608e667d8fdf7"
+    },
+    "main.py": {
+      "bytes": 19801,
+      "sha256": "4161ebba2f8b3edd1153cd71e56b43c7cc0879f55cddd6e2579e5dc77373d221"
+    },
+    "review.html": {
+      "bytes": 21832,
+      "sha256": "11aea07c114417e0f8c5b2239018f04bc0c6c194a448c457820c9f1b6518ebb0"
+    },
+    "selfcheck.py": {
+      "bytes": 3168,
+      "sha256": "bc54c17961db2bc0273c81e4f8325707783f191b53010cfb41a7dff11c4bd6ab"
+    },
+    "strategy.html": {
+      "bytes": 13466,
+      "sha256": "8714756d40e93a4dcfb79cc96f59d73074fa2ccdc93148aa41634e39263d5d6e"
+    },
+    "tactics.py": {
+      "bytes": 10227,
+      "sha256": "f9a25cd4bbe8040cfd5248ace924af537f858a82d9d968746567bfb235f43815"
+    },
+    "updates.py": {
+      "bytes": 11009,
+      "sha256": "417003644a1293ade0c3fea610f38012266e78fe92d4dbabf5e5563765339d98"
+    },
+    "video_batch.py": {
+      "bytes": 6016,
+      "sha256": "f51aba6ff1666fbbcf6f9d2019cf22ba7300adaaefacf79043758efd4139d9f6"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+*
+!.gitignore
+!.gitattributes
+!README.md
+!make_release.py
+!src/
+!src/*.py
+!src/*.html
+!src/start.c
+!src/release.json

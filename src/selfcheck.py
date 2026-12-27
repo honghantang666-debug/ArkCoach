@@ -1,0 +1,66 @@
+"""Offline synthetic check. Never captures the user's screen or sends input."""
+import os,sys,tempfile,threading
+from pathlib import Path
+os.environ['OPENBLAS_NUM_THREADS']='1'
+os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS']='protocol_whitelist;file'
+print('ArkCoach | 本机离线自检 · 不截图、不操作游戏')
+print('Python',sys.version.split()[0],sys.platform)
+import desktop, core, numpy as np, cv2
+from PIL import Image
+from yt_dlp import YoutubeDL
+from yt_dlp.version import __version__ as yt
+print('NumPy',np.__version__,' OpenCV',cv2.__version__,' yt-dlp',yt)
+with tempfile.TemporaryDirectory() as temp:
+    root=Path(temp)
+    clip=root/'demo.avi'
+    v=cv2.VideoWriter(str(clip),cv2.CAP_FFMPEG,cv2.VideoWriter_fourcc(*'MJPG'),5.,(320,180))
+    if not v.isOpened():raise RuntimeError('视频编码器未加载')
+    for i in range(20):
+        a=np.zeros((180,320,3),np.uint8)
+        a[20:120,25+i*7:125+i*7]=[25,155,220]
+        v.write(a)
+    v.release()
+    d=root/'sample'
+    m=core.make(d,'视频','测试')
+    core.ingest(d,m,clip,threading.Event(),print)
+    assert len(m['frames'])==4
+    im=core.image(d,1)
+    core.act(m,1,core.line(.2,.3,.7,.3,.45),'manual')
+    assert core.policy(d,m,im)[0]<.01
+    assert core.policy(d,m,Image.new('RGB',im.size))[0]>.05
+    online=core.Online()
+    for i in range(4):online.learn(core.image(d,i))
+    with np.load(d/'model.npz') as store:
+        np.testing.assert_allclose(online.W,store['change'],atol=.0001)
+    print('通过 · 视频解码、训练、增量学习、动作匹配及陌生画面拒绝')
+    # Exercise the packaged queue without network, desktop access, or permanent data.
+    from video_batch import Batch
+    import shutil
+    queue_dir=root/'groups'/'g-check'
+    queue_dir.mkdir(parents=True)
+    urls=['https://example.org/a.avi','https://example.org/b.avi','https://example.org/a.avi']
+    fetch_original=core.fetch
+    def local_copy(url,folder,event,report,height):
+        return Path(shutil.copyfile(clip,folder/'local.avi'))
+    try:
+        core.fetch=local_copy
+        q=Batch('check',urls,2,720)
+        q.run(queue_dir,threading.Event())
+        assert [r['stage'] for r in q.snapshot()['rows']]==['完成','完成','跳过']
+        assert len(list(queue_dir.glob('*/model.npz')))==2
+        print('通过 · 双路视频导入、独立建模和重复过滤')
+    finally:
+        core.fetch=fetch_original
+import tactics
+data=[]
+for tag,chosen in [('治疗','招募 甲 2'),('阻挡','招募 乙 2')]:
+    state=dict(round=2,hp=16,cash=3,slots=1,level=2,timer=30,team='',bench='',needs=tag,
+               list='招募 甲 2 治疗\n招募 乙 2 阻挡\n升级 - 6\n就绪')
+    data.append(dict(state=state,chosen=chosen))
+weights=tactics.fit(data*3)
+for row in data:
+    s,acts=tactics.parse_state(dict(row['state'],list='招募 丁 2 阻挡\n招募 丙 2 治疗\n升级 - 6\n就绪'))
+    assert len(acts)==3
+    assert tactics.rank(weights,s,acts)[0]['key']==('招募 丙 2' if s['needs']=='治疗' else '招募 丁 2')
+print('通过 · 模拟候选排序、费用和需求变化')
+print('自检完毕。此测试不验证国服客户端是否接受操作。')

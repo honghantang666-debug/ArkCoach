@@ -1,0 +1,270 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArkCoach 3.5 · 本地训练台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10161d;color:#eff3f8;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;--accent:#8be7cf;--dim:#a6b6c7;--line:#31404e}
+header{border-bottom:1px solid var(--line);background:#141d27}
+main,.wrap{max-width:1410px;margin:auto;padding:18px 3vw}
+.flex,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}.grow{flex:1;min-width:0}
+.brand{font-size:22px;letter-spacing:.4px;font-weight:780}.icon{display:inline-grid;place-items:center;width:33px;height:33px;border:2px solid var(--accent);color:var(--accent);border-radius:10px;transform:rotate(-6deg);margin-right:9px}
+small,p,.muted{color:var(--dim)}small{font-size:12px}p{margin:5px 0 13px}a{color:var(--accent)}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 10px}
+button,select,input,.btn{font:inherit;color:inherit;background:#222e39;border:1px solid #3e5060;border-radius:7px;padding:8px 12px;max-width:100%;min-width:0}
+button,.btn{cursor:pointer;display:inline-block}button:hover,.btn:hover{border-color:var(--accent)}button:disabled,.off{opacity:.45;pointer-events:none}
+input,select{background:#101923}input[type=range]{width:100%;padding:0;accent-color:var(--accent)}.primary,.active{background:var(--accent);color:#092521;font-weight:650;border-color:var(--accent)}
+.stop{background:#4b2a2e;border-color:#8c484b;color:#ffcdbe}.warn{color:#ffd291}.ok{color:var(--accent)}
+.stack{display:grid;gap:15px;align-content:start;min-width:0}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:18px}
+.panel{background:#19232e;border:1px solid var(--line);border-radius:13px;padding:18px;min-width:0;overflow-wrap:anywhere}
+nav{margin-bottom:12px}nav button{flex:auto}#status{position:sticky;top:0;z-index:5;padding:12px 16px;border-radius:9px;margin-bottom:18px;background:#1b3334;border:1px solid #305a56;overflow-wrap:anywhere}
+#notice:not(:empty){padding:10px;margin:0 0 14px;border-radius:6px;background:#453327;color:#ffdbac}
+#screen{position:relative;aspect-ratio:16/9;display:grid;place-items:center;width:100%;margin:14px 0;background:#0b1117;border-radius:9px;overflow:hidden}
+canvas{width:100%;height:100%;cursor:crosshair;touch-action:none}#empty{position:absolute;padding:25px;text-align:center;max-width:450px;pointer-events:none}
+.actions{display:flex;flex-wrap:wrap;gap:6px;max-height:115px;overflow:auto}.actions button{font-size:13px;padding:5px 9px}
+.num{font:600 18px monospace;color:var(--accent)}#sample{width:100%;margin-bottom:12px}
+#preview{width:120px;border-radius:6px}.tag{display:inline-block;background:#253847;color:#bee1ef;padding:3px 9px;border-radius:5px;font-size:12px}
+label{color:#cbd7e1}details{margin:12px 0}summary{cursor:pointer;color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}kbd{font:600 12px monospace;background:#19252f;border:1px solid #506272;padding:3px 6px;border-radius:4px}
+[hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:930px){.layout{grid-template-columns:1fr}main,.wrap{padding:12px}.panel{padding:13px}}
+#url{display:block;width:100%;resize:vertical;background:#101923;color:#eff3f8;padding:10px;border:1px solid #3e5060;border-radius:7px;font:13px/1.6 system-ui;margin:8px 0}
+#url:focus{outline:2px solid var(--accent)}
+#batchList{max-height:285px;overflow:auto}
+#batchList>div{border-top:1px solid var(--line);padding:7px 2px;font-size:13px}
+#batchList b{float:right;margin-left:8px}#batchList small{display:block;clear:both}
+#batchBar{accent-color:var(--accent);width:100%;height:7px;display:block;margin:9px 0}
+#pickRoutes{padding:4px 8px;font-size:13px}
+dialog::backdrop{background:#0009}#upPane p{margin:12px 0}#upPane small{display:block;margin-top:12px}#upNote{background:#102726;border-radius:8px;padding:10px}</style>
+<header><div class="wrap flex spread"><div class="flex"><span class="brand"><span class="icon">A</span>ArkCoach</span><small>03.5　/　国服 PC · 本机训练</small></div>
+<div class="flex"><a class="btn primary" id="teach" href="strategy" target="_blank" rel="noreferrer">决策训练 ↗</a><a style="color:#83ebc9" href="cards" target="_blank" rel="noreferrer">关键卡评分 ↗</a><button id="folder">数据目录</button><a href="review" target="_blank" rel="noreferrer">终极模拟复盘</a><button id="updates">软件更新</button><button id="exit">退出程序</button></div></div></header>
+<dialog id="upPane" class="panel" style="color:#eff3f8;width:min(500px,95vw);box-shadow:0 10px 70px #000a">
+<div class="flex spread"><h2 style="margin:0">软件更新</h2><button id="upClose">关闭</button></div>
+<p>ArkCoach <b id="ver">3.5.0</b>　·　GitHub 私有仓库</p>
+<div id="upNote" role="status" class="ok"></div>
+<div id="upInfo" hidden><p id="upSize"></p><p id="upText" style="white-space:pre-wrap"></p>
+<div class="flex"><button id="applyUpdate" class="primary">更新并重启</button><button id="skipUpdate">跳过此版本</button></div></div>
+<hr><div id="connectBox">
+<h3>首次连接</h3>
+<p>1. <a href="https://github.com/settings/personal-access-tokens/new?name=ArkCoach-Read&amp;target_name=honghantang666-debug&amp;contents=read&amp;expires_in=90" target="_blank" rel="noreferrer">在 GitHub 创建只读令牌 ↗</a></p>
+<p>2. 选择 Only select repositories，只勾选 ArkCoach。确认 Contents 为 Read-only，然后点击 Generate token。</p>
+<p>3. 将生成的令牌粘贴到下面的本机输入框。不要发送给任何人。过期后可重新连接。</p>
+<div class="flex"><input type="password" id="pat" class="grow" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="私有仓库只读令牌"><button id="connect" class="primary">验证并连接</button></div>
+</div>
+<div id="onlineBox" hidden class="flex"><button id="checkNow" class="primary">检查更新</button><button id="disconnect">移除本机授权</button></div>
+<p>使用 Windows 当前用户加密保存令牌。每次启动检查正式版，确认后才安装。更新前请先保存标注，关闭其他训练页面。</p>
+<button id="undoUpdate" hidden></button>
+<small>更新只从 honghantang666-debug/ArkCoach 读取程序文件。录像、标注和训练结果保留在本机。</small>
+</dialog>
+<main><div id="status" class="flex spread"><div class="grow"><b class="ok">●　</b><span id="msg">连接本机服务中…</span></div><button id="stop" class="stop">停止　F10 / Esc</button></div><div id="notice" role="status"></div>
+<div class="layout">
+<div class="stack">
+<section class="panel"><div class="flex spread"><h2>示范库</h2><small>请将不同关卡、版本和队伍分组</small></div>
+<div class="flex"><select aria-label="训练组" id="groups" class="grow"></select><button id="new">＋ 新建组</button></div>
+<hr><select aria-label="选择示范" id="sample"></select>
+<div class="flex spread"><div><span class="num" id="frames">0</span> 个画面　 <span class="num" id="moves">0</span> 条可执行动作</div><span class="tag" id="frame">未选择示范</span></div>
+<div id="screen"><canvas id="canvas" width="640" height="360"></canvas><div id="empty"><h2>从一次简短示范开始</h2><p>在右侧选择“边玩边学”或“视频学习”。第一次建议只教一个熟悉的战斗片段，检查匹配后再扩展。</p></div></div>
+<input id="slider" type="range" min="0" max="0" value="0" aria-label="帧时间轴">
+<div class="flex spread"><div class="flex"><button id="prev">← 前一帧</button><button id="next">后一帧 →</button></div><button id="find">查找相似画面</button></div>
+<div id="prediction" hidden><hr><div class="flex"><img id="preview" alt="模型估计的后续画面"><div class="grow"><strong>预计后续场景</strong><p id="predtext"></p></div><button id="goLike">跳到相似处</button></div></div>
+<hr><h3>动作标注</h3><p>点一下画面教点击，拖动教划动。绿色是已保存的动作，橙色是草稿。可分开标注部署、朝向和开技能。</p>
+<div class="flex"><label>时长（秒） <input id="duration" style="width:76px" value="0.45" min=".08" max="3" step=".05" type="number"></label><button class="primary" id="save">保存动作</button><button id="remove">移除当前动作</button></div>
+<p id="draft"></p><div class="actions" id="actions"></div>
+<details><summary>从另一局找相似操作</summary><p>选择本组有动作的示范，按画面相似度检索。核对后才能把手势教给当前画面。</p><div class="flex"><select id="teacher" class="grow"></select><button id="suggest">匹配</button></div><p id="hint"></p><button id="copy" hidden>采用这条手势</button></details>
+</section></div>
+<aside class="stack"><div class="panel"><nav><button id="t0" class="active">边玩边学</button><button id="t1">视频学习</button><button id="t2">自动游玩</button></nav>
+<section id="p0"><h2>录制你的战斗</h2>
+<p>切到国服游戏内，按 <kbd>F8</kbd> 后等一秒再操作。程序边录边学，每秒约 5 帧，同时记录左键点击与拖动。结束后保存模型。</p>
+<input id="name" placeholder="示范名称，如第 4 回合布阵" style="width:100%;margin-bottom:12px" maxlength="64">
+<button class="primary" id="record">准备录制</button>
+<p>按 <kbd>F10</kbd> 结束并保存。移窗、遮挡或切出前台会中止采集。未绑定时会记住首次录制的游戏窗口。</p>
+<small>仅录制战斗区域。开始前请关闭通知与浮窗。登录、支付和账号页面请勿录制。不采集聊天、键盘输入或音频，屏幕上的文字可能入镜。</small></section>
+<section id="p1" hidden>
+<div class="flex spread"><h2 style="margin:0">批量读取视频</h2><small id="linkCount">0 / 50 条</small></div>
+<p>每行一个 B 站完整 BV / av 链接或 HTTPS 视频文件直链。只导入有权使用的视频。</p>
+<textarea id="url" rows="4" aria-label="视频链接，每行一个" spellcheck="false" placeholder="https://www.bilibili.com/video/BV…/?p=1&#10;https://www.bilibili.com/video/BV…/?p=2"></textarea>
+<div class="flex spread"><button id="pickRoutes">填入 18 条四人对局链接</button><small>12 月 27 日打法索引</small></div>
+<div class="flex" style="margin:13px 0"><label>并发 <select id="workers"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+<label>B 站画质 <select id="height"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select></label>
+<button id="fetch" class="primary grow">批量读取</button></div>
+<p>每条最多 2 GiB。自动跳过本批重复和本组已导入的新版链接。站点限流时可降低并发或改用本地文件。</p>
+<div id="batchBox" hidden><div class="flex spread"><b id="batchTitle"></b><button id="retry" hidden>重试未完成项</button></div>
+<progress id="batchBar" aria-label="已处理条数"></progress><div id="batchList"></div>
+<small>停止后保留已入库的示范。处理时请保持窗口打开。</small></div>
+<hr><label class="btn primary" id="fileBtn">选择电脑上的视频<input type="file" id="file" hidden accept=".mp4,.mov,.webm,.avi,.mkv"></label>
+<p>MP4、MOV、MKV、WebM、AVI，最多 8 GiB。原片仅在电脑本地临时处理。</p>
+<button id="watch">打开网页，播放中学习</button><p>在可正常播放的视频左上、右下角各按一次 F8。按 F10 结束。留空网址可直接框选本机播放器。请先完成登录、关掉通知，录制时不要换页。</p>
+<hr><h3>模型会学到什么？</h3><p>每秒约一帧，最多两小时。自动学习画面变化，并可查找相似场景。录像没有原始鼠标轨迹，需在画面补标或采用相似示范，再用于自动操作。</p>
+<small>导入后原片不留存，抽取的画面会保存在本地。视频应使用和游戏一致的宽高比，不带主播边框或黑边。</small></section>
+<section id="p2" hidden><h2>按选中示范操作</h2>
+<p>按时间顺序逐步比对游戏实景。只有连续两次通过画面检查才会发送鼠标操作。无法自主处理新局面。</p>
+<button id="dry" class="primary">只检查首步匹配，不操作</button>
+<hr><label>本次最多执行 <input type="number" id="limit" value="5" min="1" max="150" style="width:80px"> 步</label>
+<p class="warn">自动操作可能违反游戏规则，存在账号处罚和误点风险。请按游戏规则使用，核对全部示范，避开购买、消耗资源和账号页面。</p>
+<label><input id="ok" type="checkbox"> 已核对当前示范，允许本次发送鼠标操作</label>
+<div class="flex" style="margin-top:12px"><button id="play">从游戏内开始</button><button id="auto" class="primary">启动并游玩</button></div>
+<p>前者等你在起始画面按 F8。后者从绑定程序启动并等待游戏，5 秒后匹配首步。进入游戏后的导航也要有示范。F10 或 Esc 随时停止。</p>
+</section></div>
+<section class="panel"><h2>官方 PC 客户端</h2>
+<h3>1　选择启动入口</h3><p id="path">未设置</p><div class="flex"><button id="choose">选择 EXE / 快捷方式</button><button id="launch">打开游戏</button></div>
+<hr><h3>2　绑定实际游戏窗口</h3><p id="binding">未绑定</p><button id="bind">准备绑定，切入游戏按 F8</button>
+<details><summary>若启动时先出现鹰角启动器</summary><p>点下方按钮，再切到启动器，把鼠标放在“开始游戏”上，按 F8 保存位置和截图。以后只有相同窗口与画面才会点击一次。更新或登录须手动完成。</p><p id="linkText"></p><div class="flex"><button id="link">记住启动按钮</button><button id="forget">清除启动按钮</button></div></details>
+</section>
+<section class="panel"><h3>建议先做一次短测试</h3><p>选择窗口化显示，尽量保持分辨率与游戏速度不变。先在可重复的练习关教 2–3 个动作，回到相同起点检查首步。“启动并游玩”不会绕过登录、更新或客户端的输入限制。</p><small>此窗口只连接本机。关闭窗口前请先停止任务，再点退出程序。</small></section>
+</aside></div></main>
+<script>
+const $=id=>document.getElementById(id),notice=s=>$('notice').textContent=s;
+let S={},lib=[],selected=null,frame=0,draft=null,anchor=null,pic=null,ready=false,before=false,like=null,teacherHit=null;
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t*10)%10;
+async function api(cmd,args={}){
+ const resp=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,...args})});
+ const r=await resp.json();if(r.error)throw Error(r.error);return r
+}
+function set(el,items){$(el).replaceChildren(...items.map(([v,k])=>new Option(k,v)))}
+function bind(id,fn){$(id).onclick=async()=>{notice('');try{await fn()}catch(e){notice(e.message)}}}
+const busy=['retry','workers','height','pickRoutes','url','watch','choose','launch','link','forget','record','play','auto','dry','bind','save','remove','copy','new','groups','fetch','exit','file'];
+const presets=["https://www.bilibili.com/video/BV18XUQzBEDA/", "https://www.bilibili.com/video/BV1H3UXzxEuh/", "https://www.bilibili.com/video/BV13PSHz9Exx/", "https://www.bilibili.com/video/BV1ThSnzjEkP/", "https://www.bilibili.com/video/BV1KWSxz4E33/", "https://www.bilibili.com/video/BV1LtSbznEmk/", "https://www.bilibili.com/video/BV1DWSazSEMN/", "https://www.bilibili.com/video/BV1QnSazQErU/", "https://www.bilibili.com/video/BV1CzSazzEki/", "https://www.bilibili.com/video/BV1sVShzBEWS/", "https://www.bilibili.com/video/BV1tTShzkEt9/", "https://www.bilibili.com/video/BV19RSTzpEqN/", "https://www.bilibili.com/video/BV1v5SuzbEJ7/", "https://www.bilibili.com/video/BV1vHSVzuEwY/", "https://www.bilibili.com/video/BV18aSVzaEWD/", "https://www.bilibili.com/video/BV1YBSJzQEJ3/", "https://www.bilibili.com/video/BV1CvS8zeE3p/", "https://www.bilibili.com/video/BV1FJUaz8Eqp/"];
+const getLinks=()=>$('url').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+function countLinks(){
+ const n=getLinks().length;
+ $('linkCount').textContent=n+' / 50 条';$('linkCount').className=n>50?'warn':'';
+ $('fetch').textContent=n?'读取 '+n+' 条':'批量读取'
+}
+$('url').oninput=countLinks;
+bind('pickRoutes',()=>{
+ const combined=[...new Set([...getLinks(),...presets])];
+ if(combined.length>50)throw Error('合并后超过 50 条，请先分批处理');
+ $('url').value=combined.join('\n');countLinks()
+});
+function renderBatch(q){
+ $('batchBox').hidden=!q;
+ if(!q)return;
+ $('batchTitle').textContent='已处理 '+q.count+' / '+q.rows.length;
+ $('batchBar').max=q.rows.length;$('batchBar').value=q.count;
+ $('retry').hidden=S.busy||!q.rows.some(r=>['失败','取消'].includes(r.stage));
+ const list=$('batchList');
+ if(list.dataset.token!==q.token){list.replaceChildren();list.dataset.token=q.token;list.scrollTop=0}
+ q.rows.forEach((r,i)=>{
+   let row=list.children[i];
+   if(!row){row=document.createElement('div');for(const tag of ['b','span','small'])row.append(document.createElement(tag));list.append(row)}
+   const [badge,title,desc]=row.children;
+   badge.textContent=r.stage;badge.className=['失败','取消'].includes(r.stage)?'warn':r.stage==='等待'||r.stage==='跳过'?'muted':'ok';
+   title.textContent=(i+1)+'. '+r.name;desc.textContent=r.info
+ })
+}
+async function status(){
+ let prev=S;S=await api('status');$('msg').textContent=S.message;
+ for(let id of busy)$(id).disabled=S.busy;$('fileBtn').classList.toggle('off',S.busy);
+ renderBatch(S.batch);
+ $('path').textContent=S.config.open||'请选择平时启动游戏的本机程序';
+ $('binding').textContent=S.config.game?.title||'切到已登录的游戏窗口后绑定';
+ $('linkText').textContent=S.config.launcher?'已记住 '+S.config.launcher.title:'没有保存启动器按钮';
+ if(!prev.config||prev.config.group!==S.config.group||prev.busy&&!S.busy||prev.last!==S.last)await reload(S.last||(prev.config?.group===S.config.group?selected?.id:null));
+}
+async function tick(){try{await status()}catch(e){$('msg').textContent='未连接本机服务 · '+e.message}setTimeout(tick,1150)}
+async function reload(wanted){
+ let r=await api('list');lib=r.runs;
+ set('groups',[...new Set([S.config.group,'终极模拟-四人-序列I','普通关卡',...r.groups])].map(x=>[x,x]));
+ set('sample',lib.length?lib.map(a=>[a.id,a.kind+' · '+a.title+'　'+clock(a.seconds)+'　'+a.actions+' 个动作']):[['','此组暂无示范']]);
+ if(wanted&&lib.some(x=>x.id===wanted))$('sample').value=wanted;
+ await choose()
+}
+async function choose(prefer=0){
+ $('ok').checked=false;let sid=$('sample').value;
+ selected=sid?await api('detail',{id:sid}):null;
+ $('frames').textContent=selected?.n||0;$('moves').textContent=selected?.actions||0;
+ $('slider').max=(selected?.n||1)-1;$('empty').hidden=!!selected;
+ $('actions').replaceChildren();
+ set('teacher',lib.filter(x=>x.id!==sid&&x.actions).map(x=>[x.id,x.title]));
+ if(selected)for(let m of selected.marks){let b=document.createElement('button');b.textContent=clock(selected.times[m.i]);b.onclick=()=>jump(m.i);$('actions').append(b)}
+ jump(prefer)
+}
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+function draw(){
+ ctx.clearRect(0,0,640,360);if(!pic||!ready)return;ctx.drawImage(pic,0,0,640,360);
+ const m=selected.marks.find(x=>x.i===frame);
+ for(let [path,color] of [[m&&[...m.start.slice(1),...m.end.slice(1)],'#43ffb6'],[teacherHit,'#8fc7ff'],[draft,'#ff9d43']]){
+ if(!path)continue;let [x,y,a,b]=path;x*=640;y*=360;a*=640;b*=360;ctx.lineWidth=3;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke();ctx.beginPath();ctx.arc(a,b,4,0,Math.PI*2);ctx.fill()}
+}
+function jump(i){
+ frame=Math.max(0,Math.min(i,(selected?.n||1)-1));$('teach').href='strategy#'+(selected?.id||'')+'/'+frame;$('slider').value=frame;
+ draft=anchor=teacherHit=null;ready=false;pic=null;draw();$('draft').textContent=$('hint').textContent='';
+ $('prediction').hidden=$('copy').hidden=true;
+ $('frame').textContent=selected?clock(selected.times[frame])+' / '+clock(selected.seconds):'未选择示范';
+ if(!selected)return;let im=new Image();pic=im;im.onload=()=>{if(pic===im){ready=true;draw()}};im.src='pic/'+selected.id+'/'+frame
+}
+function pt(e){let b=canvas.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height].map(v=>Math.max(0,Math.min(.9999,v)))}
+canvas.onpointerdown=e=>{if(!ready||e.button!==0)return;canvas.setPointerCapture(e.pointerId);anchor=pt(e);draft=[...anchor,...anchor];draw()};
+canvas.onpointermove=e=>{if(anchor){draft=[...anchor,...pt(e)];draw()}};
+canvas.onpointerup=e=>{if(!anchor)return;let end=pt(e);let tap=Math.hypot(anchor[0]-end[0],anchor[1]-end[1])<.012;draft=[...anchor,...(tap?anchor:end)];anchor=null;$('duration').value=tap?.1:.45;$('draft').textContent=tap?'草稿 · 点击，按保存写入':'草稿 · 拖动，按保存写入';draw()};
+canvas.onpointercancel=()=>{anchor=draft=null;draw()};
+$('slider').oninput=e=>jump(+e.target.value);$('sample').onchange=()=>choose();$('teacher').onchange=()=>jump(frame);
+bind('prev',()=>jump(frame-1));bind('next',()=>jump(frame+1));
+function current(){if(!selected)throw Error('请先选择一个示范');return {id:selected.id,i:frame}}
+async function action(cmd,params={}){
+ const a=current();
+ if(cmd!='unlabel'&&selected.marks.some(x=>x.i===frame)&&!confirm('替换当前帧的动作？'))return;
+ await api(cmd,{...a,...params});let r=await api('list');lib=r.runs;let row=lib.find(x=>x.id===a.id);$('sample').selectedOptions[0].textContent=row.kind+' · '+row.title+'　'+clock(row.seconds)+'　'+row.actions+' 个动作';await choose(a.i);notice('动作库已更新')
+}
+bind('save',()=>{if(!draft)throw Error('请先在画面上点击或拖动');return action('label',{coords:draft,time:+$('duration').value})});
+bind('remove',()=>{if(confirm('移除当前帧保存的动作？'))return action('unlabel')});
+bind('find',async()=>{const a=current(),r=await api('similar',a);if(a.i!==frame||a.id!==selected?.id)return;like=r.like;$('preview').src='pic/'+a.id+'/'+r.next;$('predtext').textContent='最接近预测的已有画面在 '+clock(selected.times[r.next])+'。'+(like===null?'暂无其他片段。':'另一个相似场景在 '+clock(selected.times[like])+'。');$('goLike').hidden=like===null;$('prediction').hidden=false});
+bind('goLike',()=>jump(like));
+bind('suggest',async()=>{let t=$('teacher').value;if(!t)throw Error('本组需要另一条带动作的示范');let a=current(),r=await api('similar',{...a,teacher:t});if(frame!==a.i||a.id!==selected?.id)return;if(!r.match)throw Error('未找到候选');let m=r.match;teacherHit=[...m.start.slice(1),...m.end.slice(1)];draw();$('hint').textContent='蓝色为候选动作 · 误差 '+m.cost+(m.cost>.08?'，差异太大，请手动标注':'，请核对目标再采用');$('copy').hidden=m.cost>.08});
+bind('copy',()=>action('copy',{teacher:$('teacher').value}));
+for(let n=0;n<3;n++)bind('t'+n,()=>{for(let k=0;k<3;k++){$('t'+k).className=n===k?'active':'';$('p'+k).hidden=n!==k}});
+async function start(cmd,args={}){await api(cmd,args);await status()}
+for(const cmd of ['choose','bind','link','forget','launch','folder','stop'])bind(cmd,()=>start(cmd));
+bind('record',()=>start('record',{name:$('name').value.trim()}));
+bind('watch',()=>{
+ if(getLinks().length>1)throw Error('框选录制一次只能播放一条。多条链接请点“读取”。');
+ return start('watch',{url:$('url').value.trim()})
+});
+async function submitBatch(retry){
+ const urls=getLinks();
+ if(!retry&&(!urls.length||urls.length>50))throw Error('请每行填写一个网址，每批 1 到 50 条');
+ await start(retry?'retry_batch':'batch',{...(retry?{token:S.batch.token}:{urls}),workers:+$('workers').value,height:+$('height').value})
+}
+bind('fetch',()=>submitBatch(false));bind('retry',()=>submitBatch(true));
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';notice('正在本机导入…');try{let r=await fetch('video',{method:'POST',body:f,headers:{'X-Name':encodeURIComponent(f.name)}});let v=await r.json();if(v.error)throw Error(v.error);notice('');await status()}catch(err){notice(err.message)}};
+for(let [btn,mode] of [['dry','dry'],['play','current'],['auto','launch']])bind(btn,async()=>{
+ let a=current();if(!selected.actions)throw Error('请先录制示范或在画面上保存动作');
+ if(mode!=='dry'&&!$('ok').checked)throw Error('请先确认当前动作和使用风险');
+ $('ok').checked=false;await start('play',{...a,mode,limit:+$('limit').value})});
+async function group(n){if(n)await start('group',{name:n})}
+bind('new',()=>group(prompt('输入训练组名，如普通关卡-1-7-队伍A')));
+$('groups').onchange=e=>group(e.target.value).catch(x=>notice(x.message));
+bind('exit',async()=>{await api('exit');document.body.innerHTML='<main><h2>ArkCoach 已退出，可以关闭窗口。</h2></main>';window.close()});
+window.addEventListener('pagehide',()=>{if(S.busy)fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"cmd":"stop"}',keepalive:true}).catch(()=>{})});
+let lastUpdate='',upTimer,upPolling=false;
+const pane=$('upPane');
+async function upPoll(){
+ if(upPolling)return;
+ upPolling=true;clearTimeout(upTimer);
+ try{
+  const u=await api('up_status');
+  $('ver').textContent=u.version;
+  $('upNote').textContent=u.note;
+  $('connectBox').hidden=u.connected;$('onlineBox').hidden=!u.connected;
+  $('upInfo').hidden=!u.new;$('upText').textContent=u.notes;
+  $('upSize').textContent='v'+u.new+'　·　变更文件约 '+Math.ceil(u.size/1024)+' KB';
+  $('undoUpdate').hidden=!u.previous;$('undoUpdate').textContent='回退到 '+u.previous;
+  $('updates').textContent=u.new&&u.skip!==u.new?'有更新 · '+u.new:'软件更新';
+  for(const id of ['checkNow','connect','disconnect','applyUpdate','undoUpdate','skipUpdate'])$(id).disabled=u.active||S.busy||u.restart;
+  if(u.restart){document.body.innerHTML='<main><h2>程序正在重启，请在新窗口继续。</h2></main>';window.close();return}
+  if(u.new&&u.skip!==u.new&&lastUpdate!==u.new&&!S.busy&&!pane.open){lastUpdate=u.new;pane.showModal()}
+  upTimer=setTimeout(upPoll,u.active||pane.open||S.busy?900:12000);
+ }catch(e){$('upNote').textContent=e.message;upTimer=setTimeout(upPoll,4000)}
+ finally{upPolling=false}
+}
+$('updates').onclick=()=>{if(!pane.open)pane.showModal();upPoll()};
+$('upClose').onclick=()=>pane.close();
+pane.onclose=()=>{$('pat').value=''};
+for(const [id,cmd,ask] of [['checkNow','up_check'],['skipUpdate','up_skip'],['connect','up_connect'],['disconnect','up_forget','删除本机保存的令牌？如需吊销令牌，请在 GitHub 设置中操作。'],['applyUpdate','up_apply','安装并重启？请确认已保存标注。'],['undoUpdate','up_back','恢复到上一版本并重启？训练数据将保留。']]){
+ $(id).onclick=async()=>{
+  if(ask&&!confirm(ask))return;
+  const p=cmd==='up_connect'?{pat:$('pat').value}:{};
+  $('pat').value='';
+  try{await api(cmd,p);await upPoll()}catch(e){$('upNote').textContent=e.message}
+ }
+}
+tick()
+upPoll()
+</script>
+</html>
