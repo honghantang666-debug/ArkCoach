@@ -1,0 +1,28 @@
+name: Archive ArkCoach Six experiment 213
+on:
+  push:
+    branches: [snapshots/six-213]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'honghantang666-debug/ArkCoach' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify checkpoint and attach to the research prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag=six-213-20261228
+          file=ArkCoach-Six-results-20261228-2100-JST.zip
+          test "$(gh api "repos/$repo" --jq .private)" = true
+          for i in {00..17}; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/assets/part-$i?ref=$GITHUB_SHA" >> "$file"
+          done
+          echo "fa77c54169cd020f367a4aef6d7dd8d0d2fb16576614db1da9a4f6d7f507f68b  $file" | sha256sum -c -
+          unzip -tq "$file"
+          gh release create "$tag" "$file" -R "$repo" --target "$GITHUB_SHA" --prerelease --latest=false --title "ArkCoach Six · 213 轮 / 852 局" --notes '研究存档，适用于 notebooks/ArkCoach-Six.ipynb。请下载 ZIP 附件。SHA-256 fa77c54169cd020f367a4aef6d7dd8d0d2fb16576614db1da9a4f6d7f507f68b'
