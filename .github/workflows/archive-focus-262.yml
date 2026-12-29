@@ -1,0 +1,29 @@
+name: Archive ArkCoach Focus checkpoint 262
+on:
+  push:
+    branches: [snapshots/focus-262]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'honghantang666-debug/ArkCoach' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify checkpoint and attach to the research prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag=focus-262-20261229
+          file=ArkCoach-Focus-262.zip
+          test "$(gh api "repos/$repo" --jq .private)" = true
+          for i in {00..17}; do
+            curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "$GITHUB_API_URL/repos/$repo/contents/assets/part-$i?ref=$GITHUB_SHA" -o "part-$i"
+            cat "part-$i" >> "$file"
+          done
+          echo "50d4911d3782485efe7d0b672acab0c7411e707c4db2333d3ade5d495eb77504  $file" | sha256sum -c -
+          unzip -tq "$file"
+          gh release create "$tag" "$file" -R "$repo" --target "$GITHUB_SHA" --prerelease --latest=false --title "ArkCoach Focus · 262 轮 / 1,048 局" --notes '请下载 ArkCoach-Focus-262.zip，配合 main 分支的 notebooks/ArkCoach-Focus-262.ipynb。第 214–262 轮为旧奖励，DPS 由第 263 轮开始计算。自动生成的 Source code 对应归档分支。SHA-256 50d4911d3782485efe7d0b672acab0c7411e707c4db2333d3ade5d495eb77504'
