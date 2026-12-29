@@ -1,4 +1,4 @@
-#@title ArkCoach 专项续训 · Boss DPS v1（先执行原笔记本的准备单元）
+#@title ArkCoach 专项续训 · R14 生存与超额对数 DPS（先执行原笔记本的准备单元）
 import torch, numpy as np
 import math
 from zoneinfo import ZoneInfo
@@ -251,18 +251,20 @@ patch6('coop',[
     # 直接保存每席的 bossDamage。场上四席共用同一段战斗时间。
     ('    pool: f64,', '''    pool: f64,
     raw_hp: [f64; SEATS],
+    target_sec: f64,
     elapsed_sec: f64,'''),
     ('    let mut dmg = [0.0f64; SEATS];', '''    let mut dmg = [0.0f64; SEATS];
     let mut raw_hp = [0.0f64; SEATS];'''),
     ('dmg[i] = if bd.is_finite() { crate::jsmath::max(0.0, bd) / max_hp } else { 0.0 };',
      '''raw_hp[i] = if bd.is_finite() { crate::jsmath::max(0.0, bd) } else { 0.0 };
             dmg[i] = raw_hp[i] / max_hp;'''),
-    ('dmg, pool: max_hp, kill }', '''dmg, pool: max_hp, kill, raw_hp,
+    ('dmg, pool: max_hp, kill }', '''dmg, pool: max_hp, kill, raw_hp, target_sec: lt,
         // 胜利计至击杀帧，失败计至战斗停止帧。换算到游戏倒计时使用的秒数。
         elapsed_sec: kill_tick.unwrap_or(ticks) as f64 * dt / scale }'''),
     ('            co.insert("hcDmgAll".into(), all(&hc));', '''            for (key, battle) in [("faBoss", &fa), ("hcBoss", &hc)] {
                 let info = battle.as_ref().map(|v| json!({
-                    "damage": v.raw_hp[i], "seconds": v.elapsed_sec
+                    "damage": v.raw_hp[i], "seconds": v.elapsed_sec,
+                    "pool_hp": v.pool, "target_seconds": v.target_sec
                 })).unwrap_or(Value::Null);
                 co.insert(key.into(), info);
             }
@@ -301,7 +303,8 @@ build()
 BIN6=BIN.with_name('sh_env_ark6');shutil.copy2(BIN,BIN6)
 print('扩展 v2 编译成功',jst())
 BANDS=['band_bonus','band_fund','band_amiya','band_takecare','band_mess','band_protect']
-ENV=dict(ENV,SH_TEAM_BANDS='1',ECON_SH_ENV=str(BIN6),ECON_ROLL_TMP='')
+# 上游终局压缩关闭，避免对已经分段的奖励再次取对数。
+ENV=dict(ENV,ECON_COMP='0',ECON_PHI='0',ECON_REAL_RW='1',SH_TEAM_BANDS='1',ECON_SH_ENV=str(BIN6),ECON_ROLL_TMP='')
 import threading
 BASE=Path('/content/ArkCoach-Focus-v2')
 BASE.mkdir(exist_ok=True)
@@ -317,9 +320,9 @@ start=s.index('def coop_main():')
 end=s.index('if COOP_NETS:',start)
 prefix,x,suffix=s[:start],s[start:end],s[end:]
 # 上游说明描述的是原始训练目标。专项训练在 coop_main 内替换奖励。
-prefix=prefix.replace("real_reward.py: 30 × its Hidden Core damage share","ArkCoach: team clears + personal Boss DPS")
+prefix=prefix.replace("real_reward.py: 30 × its Hidden Core damage share","ArkCoach: personal R14 survival + Boss DPS with diminishing returns")
 prefix=prefix.replace("""reward of a seat is real_reward.py's co-op reward: ECON_COOP_RW_SCALE (30) × its own share of the Hidden Core pool's HP
-(real.coop.hcDmg).""","""reward of a seat is team clear points + (0.30 R14 DPS + 0.70 hidden DPS) / 50000.""")
+(real.coop.hcDmg).""","""reward of a seat is 5 for entering R14 alive plus 5 for meeting both personal DPS targets, with logarithmic bonuses above each target.""")
 prefix=prefix.replace("    r_ = copy.deepcopy(n_)", """    r_ = copy.deepcopy(n_)
     # Mild student-only exploration temperature at initialization. Resume overrides this.
     with torch.no_grad(): n_.out[-1].weight.div_(1.05)""")
@@ -373,7 +376,7 @@ edit('    signal.signal(',r'''    global KLC
             assert all(lineup(active)[g['real']['coop']['seat']]==g['band'] for g in m)
             row={'seed':seed,'student':active,'win':int(bool(m[0]['real'].get('win'))),'clear':int(bool(m[0]['real'].get('hcl')))}
             # 原伤害占比仅用于复盘。独立保存各席伤害、实战秒数、DPS 和训练奖励。
-            row['reward_mode']='boss_dps_v1'
+            row['reward_mode']='r14_dps_log_v2'
             row['boss_by_band']={g['band']:boss_score(g['real']) for g in m}
             for stage in ('r14','hidden'):
                 times={v[stage]['seconds'] for v in row['boss_by_band'].values()}
@@ -411,37 +414,60 @@ edit('    signal.signal(',r'''    global KLC
     statsfile=Path(runp)/'coop_stats.jsonl'
     if statsfile.exists():statsfile.write_text(''.join(s+'\n' for s in statsfile.read_text().splitlines() if s.strip() and json.loads(s)['it']<st))
     push=bool(history and history[-1]['push_next'])
-    # 固定换算系数，不按队友、Boss 血量或本批次的表现归一化。
-    DPS_PER_POINT=50000.0
+    # 个人进入 R14 即得生存分。各 Boss 先独立计算达标率，再按阶段合并。
+    SURVIVAL_POINTS, DPS_POINTS, EXCESS_SCALE = 5.0, 5.0, 0.25
     def boss_score(real):
         import math
+        # 引擎只为 R14 在场席位写入 faLp，不能用队伍是否通关代替。
+        survived = real['faLp'] is not None
+        if real['coop']['seats'] != 4:
+            raise ValueError('专项要求四席')
         def stage(key,reached):
             battle=real['coop'][key]  # 旧引擎没有该字段时必须停止，防止误用旧奖励。
             if battle is None:
                 if reached:raise ValueError(f'{key} 缺少已进入战斗的计时')
-                return dict(damage=0.,seconds=None,dps=0.)
+                return dict(damage=0.,seconds=None,dps=0.,pool_hp=None,target_seconds=None,
+                            target_dps=None,ratio=0.,score=0.)
             damage,seconds=float(battle['damage']),float(battle['seconds'])
             if not (math.isfinite(damage) and damage>=0 and math.isfinite(seconds) and seconds>0):
                 raise ValueError(f'{key} 伤害或战斗时长异常')
             dps=damage/seconds
             if not math.isfinite(dps):raise ValueError(f'{key} DPS 异常')
-            return dict(damage=damage,seconds=seconds,dps=dps)
-        fa=stage('faBoss',real.get('win') or real.get('hid') or real.get('hcl'))
+            # 使用开战前确定的标准时间，不能用实际击杀时间作分母来定门槛。
+            pool = float(battle['pool_hp'])
+            limit = float(battle['target_seconds'])
+            if not all(math.isfinite(v) and v > 0 for v in (pool,limit)):
+                raise ValueError(f'{key} 血量或标准时长异常')
+            target = pool / limit / 4
+            if not math.isfinite(target) or target <= 0:
+                raise ValueError(f'{key} DPS 门槛异常')
+            ratio = dps / target
+            if not math.isfinite(ratio):
+                raise ValueError(f'{key} 达标率异常')
+            score = ratio if ratio <= 1 else 1 + EXCESS_SCALE * math.log(ratio)
+            return dict(damage=damage,seconds=seconds,dps=dps,pool_hp=pool,
+                        target_seconds=limit,target_dps=target,ratio=ratio,score=score)
+        fa=stage('faBoss',survived or real.get('win') or real.get('hid') or real.get('hcl'))
         hc=stage('hcBoss',real.get('hid') or real.get('hcl'))
         weighted=.30*fa['dps']+.70*hc['dps']
-        reward=2.*bool(real.get('win'))+3.*bool(real.get('hcl'))+weighted/DPS_PER_POINT
-        return dict(r14=fa,hidden=hc,weighted_dps=weighted,reward=reward)
+        survival_points = SURVIVAL_POINTS if survived else 0.
+        dps_points = DPS_POINTS * (.30*fa['score'] + .70*hc['score']) if survived else 0.
+        return dict(r14=fa,hidden=hc,weighted_dps=weighted,survived_r14=survived,
+                    survival_points=survival_points,dps_points=dps_points,
+                    reward=survival_points+dps_points)
     def duo_reward(real):
         return boss_score(real)['reward']
     real_reward.reward=duo_reward
     # 从 PPO 的实际入口验证奖励，旧引擎或错误接线不能继续更新权重。
-    probe=dict(win=True,hid=True,hcl=True,
-               coop=dict(faBoss=dict(damage=3000000,seconds=30),
-                         hcBoss=dict(damage=6000000,seconds=30)))
+    probe=dict(faLp=1.,win=True,hid=True,hcl=True,
+               coop=dict(seats=4,faBoss=dict(damage=3000000,seconds=30,pool_hp=24000000,target_seconds=60),
+                         hcBoss=dict(damage=12000000,seconds=30,pool_hp=48000000,target_seconds=60)))
     for share in (0.1,0.9):
         probe['coop'].update(faDmg=share,hcDmg=share)
-        if not np.isclose(game_R(dict(real=probe)),8.4):
-            raise RuntimeError('DPS 奖励自检失败')
+        if not np.isclose(game_R(dict(real=probe)),10. + 3.5*EXCESS_SCALE*np.log(2.)):
+            raise RuntimeError('超额 DPS 奖励自检失败')
+    if game_R(dict(real=dict(probe,faLp=None))) != 0.:
+        raise RuntimeError('提前淘汰的席位不应获得团队奖励')
     print('Duo ready: ArkCoach x2 / AlphaArk x2 | frozen', {b:v[:9] for b,v in refs.items()},flush=True)
 '''+'    signal.signal(')
 edit("        for b in COOP_BANDS: export(B[b]['net'], B[b]['cur'])\n        rdir",r'''        active=extra if it%3==0 else duo_pair((it//3)*2+it%3-1)
@@ -496,7 +522,7 @@ edit("    for b in COOP_BANDS: export(B[b]['net'], B[b]['cur'])",r'''    print('
     (Path(runp)/'held.json').write_text(json.dumps(dict(metrics=metric(held),games=held),indent=2))
     print('Duo final',metric(held),flush=True)
 '''+"    for b in COOP_BANDS: export(B[b]['net'], B[b]['cur'])")
-x=x.replace("coop reward × {real_reward.COOP_RW_SCALE:g} hcDmg","Boss DPS v1 | 30% R14 + 70% hidden")
+x=x.replace("coop reward × {real_reward.COOP_RW_SCALE:g} hcDmg","R14 survival + logarithmic excess DPS | 30% R14 + 70% hidden")
 # 每次存档导出学生网络，避免把冻结教师误当作学生保存。
 x=x.replace("        print('ArkCheckpoint '","        for b in COOP_BANDS: export(B[b]['net'], B[b]['cur'])\n        print('ArkCheckpoint '")
 edit('        R = Roll(rdir, GPU_ROLL)', '''        issues=[g['err'] for g in json.loads((Path(rdir)/'games.json').read_text())['games'] if g.get('err')]
@@ -545,7 +571,8 @@ def training10():
                 head.extend(tags[b]+k for k in ['终局总层数','单项最高','终局各盟约层数','技能次数','结束回合','提前淘汰','R14伤害占比','隐藏伤害占比']+[f'R{i}备战总层数' for i in range(1,16)])
             head.append('奖励版本')
             for b in study:
-                head.extend(tags[b]+k for k in ['R14实际伤害','R14战斗秒数','R14DPS','隐藏实际伤害','隐藏战斗秒数','隐藏DPS','加权DPS','训练奖励'])
+                head.extend(tags[b]+k for k in ['R14实际伤害','R14战斗秒数','R14DPS','隐藏实际伤害','隐藏战斗秒数','隐藏DPS','加权DPS','训练奖励',
+                    '存活至R14','生存分','DPS分','R14目标DPS','R14达标率','隐藏目标DPS','隐藏达标率'])
             w.writerow(head)
             for rec in history[213:]+([extra] if extra else []):
                 for g in rec['roll']:
@@ -561,11 +588,14 @@ def training10():
                     for b in study:
                         score=g.get('boss_by_band',{}).get(b)
                         if score is None:
-                            row.extend(['']*8)  # 历史局无逐局计时，不估算 DPS。
+                            row.extend(['']*15)  # 历史局无逐局计时，不估算 DPS。
                             continue
                         for key in ('r14','hidden'):
                             row.extend(score[key][k] for k in ('damage','seconds','dps'))
                         row.extend([score['weighted_dps'],score['reward']])
+                        row.extend([score.get(k,'') for k in ('survived_r14','survival_points','dps_points')])
+                        for key in ('r14','hidden'):
+                            row.extend([score[key].get(k,'') for k in ('target_dps','ratio')])
                     w.writerow(row)
         tmp.replace(ledger)
         return len(seen)
@@ -574,7 +604,7 @@ def training10():
         nonlocal last_cloud
         assert rec['it']==len(history) and rec['teacher_hash']==history[0]['teacher_hash']
         assert rec['student']==rec['updated']==study and len(rec['roll'])==4
-        assert all(g['reward_mode']=='boss_dps_v1' and set(g['boss_by_band'])==set(g['roster']) for g in rec['roll'])
+        assert all(g['reward_mode']=='r14_dps_log_v2' and set(g['boss_by_band'])==set(g['roster']) for g in rec['roll'])
         assert {k for k in BANDS if rec['student_hash'][k]!=history[-1]['student_hash'][k]}==set(study)
         for b in BANDS:
             ck=torch.load(OUT/b/'state.pt',map_location='cpu',weights_only=True)
@@ -586,7 +616,8 @@ def training10():
         assert stats['it']==rec['it'] and stats['games']==4
         games=[g for r in history[213:] for g in r['roll']]
         meta.setdefault('dps_first_round',rec['it']+1)
-        meta.update(run_id=RUN_ID,experiment='focus10-v1',reward_mode='boss_dps_v1',iteration=len(history),training_matches=852+n,focus_games=n,
+        meta.setdefault('r14_dps_log_first_round',rec['it']+1)
+        meta.update(run_id=RUN_ID,experiment='focus10-v1',reward_mode='r14_dps_log_v2',iteration=len(history),training_matches=852+n,focus_games=n,
            focus_start=started,focus_seconds=used(),focus_budget=36000,updated=jst(),deadline_jst=eta,
            stage=rec['stage'],special_games=284+n,bonus_teacher_games=284+n,last_rollout=stats,
            updates={b:71+(len(history)-213 if b in study else 0) for b in BANDS},

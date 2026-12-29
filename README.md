@@ -4,7 +4,7 @@
 
 **从第 262 轮接手**　[完整模型 ZIP](https://github.com/honghantang666-debug/ArkCoach/releases/download/focus-262-20261229/ArkCoach-Focus-262.zip) · [Colab 续训笔记本](notebooks/ArkCoach-Focus-262.ipynb) · [操作指南](docs/TRAINING.md) · [实验进度](PROGRESS.md) · [逐局记录](experiments/focus-262/stacks.csv)
 
-累计 1,048 局，其中第 214–262 轮的 196 局专项训练仍使用伤害占比。新入口从第 263 轮开始按个人 Boss DPS 计分。暂未获得新奖励的实战训练结果。
+累计 1,048 局，其中第 214–262 轮的 196 局专项训练仍使用伤害占比。新入口从第 263 轮开始按个人存活至 R14 和 Boss DPS 计分，超出目标后收益按对数递减。暂未获得新奖励的实战训练结果。
 
 1. 已获仓库读取权限的成员登录 GitHub。下载上方 ZIP 和笔记本。也可在[研究预发布页](https://github.com/honghantang666-debug/ArkCoach/releases/tag/focus-262-20261229)选择 `ArkCoach-Focus-262.zip` 附件，跳过自动生成的 Source code。
 2. 在全新 Colab CPU 运行时打开笔记本，上传原名 ZIP 到 `/content`，执行 ①②。默认续训 30 分钟，无需网盘。断开前下载自己的续档。只查结果可直接看[十局复盘图](experiments/focus-262/Top10.png)。
