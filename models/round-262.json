@@ -1,0 +1,147 @@
+{
+  "stage": "challenge",
+  "last_cross": {
+    "pairs": 24,
+    "ratio": 0.92554,
+    "r14": 1.0,
+    "hidden": 0.9375
+  },
+  "pin": "2a00ecae07a66c2b671e52a5b47cd98fc1d7e527",
+  "weights": {
+    "placement-v0.2.0.genrs": {
+      "source": "https://github.com/Archettto/alpha-ark/releases/download/v0.3.2/placement-v0.2.0.genrs",
+      "sha256": "f97cef538b69e0e194a7924ef482cf2c3ec282c14700ec036704024c09bfa82a",
+      "size": 9562883
+    },
+    "econ-v0.3.2.json": {
+      "source": "https://github.com/Archettto/alpha-ark/releases/download/v0.3.2/econ-v0.3.2.json",
+      "sha256": "b64b91aad4e715c2234b2abe6691124f7758ac757077980a92ee06dbd1fc7de6",
+      "size": 2865
+    },
+    "econ-v0.3.2": {
+      "source": "https://github.com/Archettto/alpha-ark/releases/download/v0.3.2/econ-v0.3.2",
+      "sha256": "2e51dfd217980aad5158dc97c5221c68218aa0aa0d561cb1267a8db8915aa41c",
+      "size": 4355592
+    }
+  },
+  "started": "2026-12-28T16:37:04+09:00",
+  "updated": "2026-12-29T21:43:44+09:00",
+  "elapsed": 15772.590023193,
+  "budget": 38244,
+  "iteration": 262,
+  "training_matches": 1048,
+  "updated_tensors": {
+    "band_bonus": 67,
+    "band_fund": 67,
+    "band_amiya": 67,
+    "band_takecare": 67,
+    "band_mess": 67,
+    "band_protect": 67
+  },
+  "last_rollout": {
+    "it": 261,
+    "kind": "roll",
+    "t": 1798548197,
+    "games": 4,
+    "faWin": 1.0,
+    "hcReached": 1.0,
+    "hcClear": 1.0,
+    "band": {
+      "band_amiya": {
+        "hcDmg": 0.1448,
+        "hcHp": 8173693.0,
+        "seats": 1
+      },
+      "band_bonus": {
+        "hcDmg": 0.4276,
+        "hcHp": 17694669.5,
+        "seats": 4
+      },
+      "band_fund": {
+        "hcDmg": 0.3095,
+        "hcHp": 11603794.0,
+        "seats": 2
+      },
+      "band_mess": {
+        "hcDmg": 0.1042,
+        "hcHp": 3873636.8,
+        "seats": 4
+      },
+      "band_protect": {
+        "hcDmg": 0.2067,
+        "hcHp": 9384958.0,
+        "seats": 4
+      },
+      "band_takecare": {
+        "hcDmg": 0.2824,
+        "hcHp": 9320423.0,
+        "seats": 1
+      }
+    },
+    "uniteN": 9.5,
+    "lpSaved": 59.0
+  },
+  "last_evaluation": {
+    "it": 211,
+    "kind": "eval",
+    "t": 1798459137,
+    "games": 2,
+    "faWin": 1.0,
+    "hcReached": 1.0,
+    "hcClear": 0.5,
+    "band": {
+      "band_amiya": {
+        "hcDmg": 0.2631,
+        "hcHp": 9497389.5,
+        "seats": 2
+      },
+      "band_bonus": {
+        "hcDmg": 0.2766,
+        "hcHp": 10592937.0,
+        "seats": 2
+      },
+      "band_fund": {
+        "hcDmg": 0.1536,
+        "hcHp": 5875446.5,
+        "seats": 2
+      },
+      "band_takecare": {
+        "hcDmg": 0.201,
+        "hcHp": 8595021.0,
+        "seats": 2
+      }
+    },
+    "uniteN": 7.5,
+    "lpSaved": 36.0
+  },
+  "special_games": 480,
+  "bonus_teacher_games": 480,
+  "uses": {
+    "band_mess": 5398,
+    "band_protect": 689
+  },
+  "updates": {
+    "band_bonus": 71,
+    "band_fund": 71,
+    "band_amiya": 71,
+    "band_takecare": 71,
+    "band_mess": 120,
+    "band_protect": 120
+  },
+  "deadline_jst": "2026-12-30T06:43:45+09:00",
+  "run_id": "focus10-restart-20261229-v2",
+  "experiment": "focus10-v1",
+  "focus_games": 196,
+  "focus_start": "2026-12-29T20:43:45+09:00",
+  "focus_seconds": 3599.386974176,
+  "focus_budget": 36000,
+  "focus_avg": {
+    "昆图斯": 612.21,
+    "献身护卫": 782.92
+  },
+  "teachers": {
+    "华法琳": 63,
+    "小贾斯汀": 65,
+    "阿米娅": 68
+  }
+}

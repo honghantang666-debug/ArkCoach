@@ -1,4 +1,40 @@
-# 从第 213 轮继续四人终极模拟
+# 第 262 轮交接与 DPS 续训
+
+已有该私有仓库的读取权限即可复现。使用各自的账号下载文件，队友版笔记本无需连接个人网盘或提供 GitHub 令牌。
+
+## 文件和校验
+
+- [ArkCoach-Focus-262.zip](https://github.com/honghantang666-debug/ArkCoach/releases/download/focus-262-20261229/ArkCoach-Focus-262.zip) 是 108,699,322 字节的完整训练包。包含六网状态、优化器、权重规格、日志和逐局 CSV。[备用下载页](https://github.com/honghantang666-debug/ArkCoach/releases/tag/focus-262-20261229)中的 Source code 对应归档分支。
+- [ArkCoach-Focus-262.ipynb](../notebooks/ArkCoach-Focus-262.ipynb) 点击 GitHub 的 Download raw file 保存。笔记本内已包含完整训练逻辑。
+- 可选离线核对。把 ZIP 放进本机仓库的 `models/`，在仓库根目录执行 `python training/verify_focus.py`，也可以在命令后附 ZIP 路径。Python 3.10 以上，标准库即可。脚本只读检查摘要、六份检查点、教师指纹、更新席位和记录一致性，不加载模型。预期结果为 262 轮、1,048 局、196 局专项记录。
+
+**SHA-256**
+
+```text
+50d4911d3782485efe7d0b672acab0c7411e707c4db2333d3ade5d495eb77504
+```
+
+## 队友第一次运行
+
+1. 打开 Google Colab，选择「文件 → 上传笔记本」，打开上面的 ipynb。新建 CPU 运行时，用左侧文件面板将 ZIP 原名上传到 `/content`，无需解压。
+2. 运行 ①。先核对存档摘要，再下载并编译 [AlphaArk 固定版本](https://github.com/Archettto/alpha-ark/tree/2a00ecae07a66c2b671e52a5b47cd98fc1d7e527)，核对经济 v0.3.2 与站位 v0.2.0。需要联网、Git、Rust、PyTorch、NumPy 和 requests。缺少兼容 Rust 时会安装工具链。
+3. 运行 ②。默认 30 分钟，可调 MINUTES，沿用原专项累计十小时上限。确认起点为 262。第一轮完成后应显示 263 轮、累计 1,052 局。检查 `stacks.csv` 的种子 84620000–84620003 对应四行，确认奖励版本为 `boss_dps_v1`，新增实际伤害、秒数、DPS 和奖励列。旧行标为 `legacy_share`，缺失的计时留空。
+4. 每次完整更新后保存 `/content/ArkCoach-Focus-Team/focus-resume.zip`。结束或断开前手动下载该文件和同目录下的 `stacks.csv`。同一运行时可再次执行 ②。换运行时先上传原始 ZIP 并运行 ①，再创建上述目录并上传自己的 `focus-resume.zip`，最后执行 ②。只加载可信断点。生成的 `focus-results.zip` 可能含尚未用于更新的局，续训用 resume 文件。
+5. 训练进度各自独立。同一起点可能重复使用相同种子，汇总前请按起点、配置、种子去重。不要提交个人网盘内容、Colab 输出或凭据。
+
+## 奖励口径
+
+每个 Boss 阶段的个人 DPS 等于该席对 Boss 的实际伤害除以该阶段全场战斗秒数。胜利计至击杀帧，失败计至战斗结束。未进入的阶段计零。上报异常时长会停止更新。通关指标按团队结果取 0 或 1。
+
+```text
+奖励 = 2 × R14通关 + 3 × 隐藏通关 + (0.3 × R14个人DPS + 0.7 × 隐藏个人DPS) / 50000
+```
+
+伤害占比仅保留用于复盘。每 50,000 加权 DPS 计 1 分，系数尚未用新对局校准。历史 196 局缺少分阶段秒数，不能用伤害占比反算 DPS。团队版与 [Drive 续训脚本](../training/ark10_v2.py) 使用相同引擎补丁和训练奖励。后者供已有 Drive 存档和准备单元的原环境使用，会挂载网盘并轮换备份。新成员直接使用上面的独立笔记本。
+
+---
+
+# 历史版本 · 第 213 轮六策略实验
 
 ## 下载并检查
 
