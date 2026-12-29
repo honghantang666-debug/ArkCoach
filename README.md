@@ -2,11 +2,13 @@
 
 明日方舟卫戍协议 · 四人终极模拟研究与 Windows 本地训练工具
 
-**从六策略第 213 轮接手**　[训练指南](docs/TRAINING.md) · [完整模型 ZIP](https://github.com/honghantang666-debug/ArkCoach/releases/download/six-213-20261228/ArkCoach-Six-results-20261228-2100-JST.zip) · [续训笔记本](notebooks/ArkCoach-Six.ipynb) · [实验进度](PROGRESS.md) · [下一步](ROADMAP.md)
+**从第 262 轮接手**　[完整模型 ZIP](https://github.com/honghantang666-debug/ArkCoach/releases/download/focus-262-20261229/ArkCoach-Focus-262.zip) · [Colab 续训笔记本](notebooks/ArkCoach-Focus-262.ipynb) · [操作指南](docs/TRAINING.md) · [实验进度](PROGRESS.md) · [逐局记录](experiments/focus-262/stacks.csv)
 
-1. 用已获授权的 GitHub 账号登录，下载上面的模型 ZIP 和续训笔记本。若在 [研究预发布页](https://github.com/honghantang666-debug/ArkCoach/releases/tag/six-213-20261228) 操作，选择以 `ArkCoach-Six-results` 开头的附件。页面自动生成的 Source code 归档属于存档分支。
-2. 新建 Colab CPU 运行时，上传笔记本和未解压的 ZIP，按 ① 到 ⑤ 执行。默认新增 30 分钟。也可只在本机运行校验脚本，详见训练指南。
-3. 要开发或复核实验，请从 `main` 新建分支。`snapshots/six-213` 仅保留原始存档分片，不要合入主分支。需要轻量克隆时可执行以下命令。
+累计 1,048 局，其中第 214–262 轮的 196 局专项训练仍使用伤害占比。新入口从第 263 轮开始按个人 Boss DPS 计分。暂未获得新奖励的实战训练结果。
+
+1. 已获仓库读取权限的成员登录 GitHub。下载上方 ZIP 和笔记本。也可在[研究预发布页](https://github.com/honghantang666-debug/ArkCoach/releases/tag/focus-262-20261229)选择 `ArkCoach-Focus-262.zip` 附件，跳过自动生成的 Source code。
+2. 在全新 Colab CPU 运行时打开笔记本，上传原名 ZIP 到 `/content`，执行 ①②。默认续训 30 分钟，无需网盘。断开前下载自己的续档。只查结果可直接看[十局复盘图](experiments/focus-262/Top10.png)。
+3. 研究开发从 `main` 新建分支，通过 PR 协作。所有 `snapshots/` 分支仅保存归档，勿合入主分支。轻量克隆可用以下命令。
 
 ```bash
 git clone --single-branch --branch main https://github.com/honghantang666-debug/ArkCoach.git
@@ -14,15 +16,15 @@ git clone --single-branch --branch main https://github.com/honghantang666-debug/
 
 | 路径 | 内容 |
 | --- | --- |
-| [training](training) | 第 213 轮校验脚本、网页模拟器首步排序器 |
-| [notebooks](notebooks) | Six 续训、历史源码、Duo、AlphaArk、Growth 与早期 Colab 实验 |
+| [training](training) | 第 262、213 轮校验脚本、网页模拟器首步排序器 |
+| [notebooks](notebooks) | Focus 与 Six 续训、历史源码、Duo、AlphaArk、Growth 与早期 Colab 实验 |
 | [data](data) | 国服数据、SQLite、CSV、特征与 Excel 表 |
 | [experiments](experiments) | [昆图斯 24 组对照](experiments/quintus)与早期基线 |
-| [models](models) | 第 213 轮元数据和权重来源 |
+| [models](models) | 第 262、213 轮元数据和权重来源 |
 | [docs](docs) | 训练指南与终极模拟打法索引 |
 | [src](src) | Windows 客户端源代码，正式版 [v3.10.0](https://github.com/honghantang666-debug/ArkCoach/releases/tag/v3.10.0) |
 
-Windows 客户端通过正式版更新，个人录像、标注、凭据和本机训练目录仍留在本地。Six 模型独立于客户端，需单独下载。以下为原有客户端操作说明。
+Windows 客户端通过正式版更新，个人录像、标注、凭据和本机训练目录仍留在本地。训练模型独立于客户端，需单独下载。以下为原有客户端操作说明。
 
 ## 回合重试与外部数据
 
