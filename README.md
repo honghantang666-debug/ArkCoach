@@ -1,6 +1,28 @@
 # ArkCoach
 
-明日方舟卫戍协议的 Windows 本地训练工具。本私有仓库分发程序更新。训练数据独立保存在当前 Windows 用户的本机目录。
+明日方舟卫戍协议 · 四人终极模拟研究与 Windows 本地训练工具
+
+**从六策略第 213 轮接手**　[训练指南](docs/TRAINING.md) · [完整模型 ZIP](https://github.com/honghantang666-debug/ArkCoach/releases/download/six-213-20261228/ArkCoach-Six-results-20261228-2100-JST.zip) · [续训笔记本](notebooks/ArkCoach-Six.ipynb) · [实验进度](PROGRESS.md) · [下一步](ROADMAP.md)
+
+1. 用已获授权的 GitHub 账号登录，下载上面的模型 ZIP 和续训笔记本。若在 [研究预发布页](https://github.com/honghantang666-debug/ArkCoach/releases/tag/six-213-20261228) 操作，选择以 `ArkCoach-Six-results` 开头的附件。页面自动生成的 Source code 归档属于存档分支。
+2. 新建 Colab CPU 运行时，上传笔记本和未解压的 ZIP，按 ① 到 ⑤ 执行。默认新增 30 分钟。也可只在本机运行校验脚本，详见训练指南。
+3. 要开发或复核实验，请从 `main` 新建分支。`snapshots/six-213` 仅保留原始存档分片，不要合入主分支。需要轻量克隆时可执行以下命令。
+
+```bash
+git clone --single-branch --branch main https://github.com/honghantang666-debug/ArkCoach.git
+```
+
+| 路径 | 内容 |
+| --- | --- |
+| [training](training) | 第 213 轮校验脚本、网页模拟器首步排序器 |
+| [notebooks](notebooks) | Six 续训、历史源码、Duo、AlphaArk、Growth 与早期 Colab 实验 |
+| [data](data) | 国服数据、SQLite、CSV、特征与 Excel 表 |
+| [experiments](experiments) | [昆图斯 24 组对照](experiments/quintus)与早期基线 |
+| [models](models) | 第 213 轮元数据和权重来源 |
+| [docs](docs) | 训练指南与终极模拟打法索引 |
+| [src](src) | Windows 客户端源代码，正式版 [v3.10.0](https://github.com/honghantang666-debug/ArkCoach/releases/tag/v3.10.0) |
+
+Windows 客户端通过正式版更新，个人录像、标注、凭据和本机训练目录仍留在本地。Six 模型独立于客户端，需单独下载。以下为原有客户端操作说明。
 
 ## 回合重试与外部数据
 

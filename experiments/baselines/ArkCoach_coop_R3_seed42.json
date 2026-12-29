@@ -1,0 +1,103 @@
+{
+  "format": "ark-round-1",
+  "seed": 42,
+  "round": 3,
+  "mode": "coop",
+  "version": "act3autochess@V3_1_1",
+  "difficulty": "ABYSS",
+  "branches": [
+    {
+      "title": "AI 原计划",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {
+        "yanShip": 2,
+        "steadShip": 2,
+        "skillfulShip": 9,
+        "deputShip": 3
+      },
+      "unite": false
+    },
+    {
+      "title": "先刷新",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {},
+      "unite": false
+    },
+    {
+      "title": "先升级",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {
+        "deputShip": 9
+      },
+      "unite": false
+    },
+    {
+      "title": "先买 陨星 · 2 金 #1",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {
+        "yanShip": 2,
+        "steadShip": 2,
+        "skillfulShip": 9,
+        "deputShip": 3
+      },
+      "unite": false
+    },
+    {
+      "title": "先买 卡达 · 2 金 #2",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {
+        "yanShip": 2,
+        "steadShip": 2,
+        "skillfulShip": 9,
+        "deputShip": 3
+      },
+      "unite": false
+    },
+    {
+      "title": "先买 拜松 · 2 金 #3",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {
+        "yanShip": 2,
+        "steadShip": 2,
+        "skillfulShip": 9,
+        "deputShip": 3
+      },
+      "unite": false
+    },
+    {
+      "title": "先买 虹彩活血饮料 · 1 金 #4",
+      "loss": 0,
+      "leaks": 0,
+      "funds": 0,
+      "layers": {
+        "skillfulShip": 9,
+        "deputShip": 3
+      },
+      "unite": false
+    }
+  ],
+  "start": "1c7aff4d77171aae0661ccc806a69dc11b011217ac0fb9398c8a28e29381917d",
+  "hp": 40,
+  "funds": 6,
+  "options": [
+    "AI 原计划",
+    "先刷新",
+    "先升级",
+    "先买 陨星 · 2 金 #1",
+    "先买 卡达 · 2 金 #2",
+    "先买 拜松 · 2 金 #3",
+    "先买 虹彩活血饮料 · 1 金 #4"
+  ]
+}

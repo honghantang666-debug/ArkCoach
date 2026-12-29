@@ -1,0 +1,34 @@
+# 从第 213 轮继续四人终极模拟
+
+## 下载并检查
+
+从 [Six 预发布页](https://github.com/honghantang666-debug/ArkCoach/releases/tag/six-213-20261228) 下载 `ArkCoach-Six-results-20261228-2100-JST.zip`。附件大小 108,252,480 字节，包含训练日志、六个带优化器状态的检查点、推理权重和规格。GitHub 登录权限由各人独立管理。无需个人 Drive、聊天记录或他人的令牌。
+
+在 main 仓库根目录，将 ZIP 放到 models 目录再执行以下命令。Python 3.10 以上即可，无需 PyTorch。
+
+```bash
+python training/verify_six.py
+```
+
+也可把 ZIP 的完整路径作为第一个参数。脚本先核对 SHA-256，再核查 ZIP 完整性、六份状态的轮次、教师固定、每轮学生更新集合与最后 24 对普通交叉评估。验证通过会显示 213 轮和 852 局。摘要如下。
+
+```text
+fa77c54169cd020f367a4aef6d7dd8d0d2fb16576614db1da9a4f6d7f507f68b
+```
+
+## 在 Google Colab 续训
+
+1. 从 main 下载 [ArkCoach-Six.ipynb](../notebooks/ArkCoach-Six.ipynb)，在 Colab 选择“文件 → 上传笔记本”，使用新 CPU 运行时。通过文件面板把原封不动的 ZIP 上传至 `/content`，保留原名。无需把仓库权限授予 Colab。
+2. ① 从 [AlphaArk 指定提交](https://github.com/Archettto/alpha-ark/tree/2a00ecae07a66c2b671e52a5b47cd98fc1d7e527) 获取源码和数据补丁，按固定摘要核对 v0.3.2 经济权重与 v0.2.0 站位权重。如需要会从官方来源安装 Rust。依赖外网、Git、Cargo、PyTorch、NumPy、requests 和 psutil。
+3. ② 验证网络并测试原始四席。③ 读取存档，逐网核对第 213 轮、参数有效性与上游版本。若已有同名训练目录，先保存工作，再换新运行时。不要删除正在训练的目录。
+4. ④ 对独立引擎打补丁并编译。⑤ 设定新增分钟数，默认 30 分钟。期望首次续训显示恢复 213，下一轮为 214。完成一轮后核对累计局数是否变为 856。若截止时尚未完成一轮，程序回退到最后完整存档。
+5. 在文件面板打开 `/content/ArkCoach-Six/`，及时下载 `ArkCoach-Six-resume.zip`，限时结束后也可下载 `ArkCoach-Six-results.zip`。同一运行时再次执行⑤可继续。运行时断开后临时文件可能丢失。该入口固定验证原始 213 轮快照，后续快照要另存并更新核验参数。
+
+[原始代码](../notebooks/ArkCoach-Six-original.ipynb) 保留历史 Colab 的 ①②⑥⑦⑧ 格。训练截至 2026-12-28 21:00 JST，适合比对实现。新入口仅调整准备、恢复与计时，保留六策略的决策、奖励、轮换和评估逻辑。
+
+## 查阅其他实验
+
+- [Duo](../notebooks/ArkCoach-Duo.ipynb) 与 [AlphaArk](../notebooks/ArkCoach-AlphaArk.ipynb) 分别是早期两席学习、两席冻结和四策略 PPO 实验。不要混用检查点。
+- [Growth](../notebooks/ArkCoach-Growth-6h.ipynb) 用相同开局比较首步差异直到终局。[试跑记录](../experiments/baselines) 保留早期结果。
+- [首步排序脚本](../training/ArkCoach-Train.mjs) 放到 [Stronghold-Protocol 固定源码](https://github.com/sganggs/Stronghold-Protocol/tree/8c3c6696019b86a3c2340ff0382a557762913ea2) 根目录，使用 Node.js 22 或 24。示例见文件开头。早期 Colab 笔记本中有个人 Drive 挂载选项，Six 不依赖它。
+- 解压 [数据包](../data/ArkCoach_训练数据_20261227.zip)，在解压目录执行 `python 读取示例.py`。数据来源、缺失掩码、模式限制与授权见包内 README 和 schema.json。数据与社区资料保留原有署名和非商业研究限制。上游扩展保留原有 GPL-3.0-or-later 声明。
